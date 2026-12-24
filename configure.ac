@@ -2,7 +2,7 @@ AC_PREREQ([2.71])
 
 AC_INIT(
   [libcreg],
-  [20261217],
+  [20261224],
   [https://github.com/libyal/libcreg/issues])
 
 AC_CONFIG_SRCDIR(

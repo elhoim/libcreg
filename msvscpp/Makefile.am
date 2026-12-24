@@ -14,7 +14,13 @@ MSVSCPP_FILES = \
 	creg_test_key_tree/creg_test_key_tree.vcproj \
 	creg_test_notify/creg_test_notify.vcproj \
 	creg_test_support/creg_test_support.vcproj \
+	creg_test_tools_export_handle/creg_test_tools_export_handle.vcproj \
+	creg_test_tools_getopt/creg_test_tools_getopt.vcproj \
 	creg_test_tools_info_handle/creg_test_tools_info_handle.vcproj \
+	creg_test_tools_log_handle/creg_test_tools_log_handle.vcproj \
+	creg_test_tools_mount_file_entry/creg_test_tools_mount_file_entry.vcproj \
+	creg_test_tools_mount_file_system/creg_test_tools_mount_file_system.vcproj \
+	creg_test_tools_mount_handle/creg_test_tools_mount_handle.vcproj \
 	creg_test_tools_mount_path_string/creg_test_tools_mount_path_string.vcproj \
 	creg_test_tools_output/creg_test_tools_output.vcproj \
 	creg_test_tools_signal/creg_test_tools_signal.vcproj \
