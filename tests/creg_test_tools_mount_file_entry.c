@@ -2264,20 +2264,1003 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the mount_file_entry functions argument validation
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_mount_file_entry_validation(
+      void )
+{
+	libcerror_error_t *error         = NULL;
+	mount_file_entry_t *file_entry   = NULL;
+	mount_file_entry_t *sub_entry    = NULL;
+	mount_file_system_t *file_system = NULL;
+	system_character_t name_buffer[ 16 ];
+	int number_of_sub_file_entries    = 0;
+	int result                       = 0;
+
+	result = mount_file_system_initialize(
+	          &file_system,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test mount_file_entry_initialize with an invalid name length
+	 */
+	result = mount_file_entry_initialize(
+	          &file_entry,
+	          file_system,
+	          _SYSTEM_STRING( "Test" ),
+	          (size_t) SSIZE_MAX,
+	          MOUNT_FILE_ENTRY_TYPE_KEY,
+	          NULL,
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test mount_file_entry_initialize with an invalid type
+	 */
+	result = mount_file_entry_initialize(
+	          &file_entry,
+	          file_system,
+	          _SYSTEM_STRING( "Test" ),
+	          4,
+	          0x12345678,
+	          NULL,
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+	{
+		int number_of_memcpy_fail_tests = 1;
+		int test_number                 = 0;
+
+		for( test_number = 0;
+		     test_number < number_of_memcpy_fail_tests;
+		     test_number++ )
+		{
+			/* Test mount_file_entry_initialize with memcpy failing
+			 */
+			creg_test_memcpy_attempts_before_fail = test_number;
+
+			result = mount_file_entry_initialize(
+			          &file_entry,
+			          file_system,
+			          _SYSTEM_STRING( "Test" ),
+			          4,
+			          MOUNT_FILE_ENTRY_TYPE_KEY,
+			          NULL,
+			          NULL,
+			          &error );
+
+			if( creg_test_memcpy_attempts_before_fail != -1 )
+			{
+				creg_test_memcpy_attempts_before_fail = -1;
+			}
+			else
+			{
+				CREG_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				CREG_TEST_ASSERT_IS_NULL(
+				 "file_entry",
+				 file_entry );
+
+				CREG_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
+		}
+		creg_test_memcpy_attempts_before_fail = -1;
+	}
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
+	/* Test mount_file_entry_get_number_of_sub_file_entries with a key type entry
+	 * that has no associated key
+	 */
+	result = mount_file_entry_initialize(
+	          &file_entry,
+	          file_system,
+	          _SYSTEM_STRING( "Test" ),
+	          4,
+	          MOUNT_FILE_ENTRY_TYPE_KEY,
+	          NULL,
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = mount_file_entry_get_number_of_sub_file_entries(
+	          file_entry,
+	          &number_of_sub_file_entries,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test mount_file_entry_get_sub_file_entry_by_index with an invalid index
+	 */
+	result = mount_file_entry_get_sub_file_entry_by_index(
+	          file_entry,
+	          -1,
+	          &sub_entry,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = mount_file_entry_get_sub_file_entry_by_index(
+	          file_entry,
+	          1,
+	          &sub_entry,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test mount_file_entry_read_buffer_at_offset with an invalid buffer size
+	 */
+	result = mount_file_entry_read_buffer_at_offset(
+	          file_entry,
+	          name_buffer,
+	          (size_t) SSIZE_MAX + 1,
+	          0,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test mount_file_entry_get_name with an invalid string size
+	 */
+	result = mount_file_entry_get_name(
+	          file_entry,
+	          name_buffer,
+	          0,
+	          &error );
+
+	if( result == -1 )
+	{
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+
+	/* Test mount_file_entry_get_name_size with an invalid string size pointer
+	 */
+	result = mount_file_entry_get_name_size(
+	          file_entry,
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test mount_file_entry_get_name regular and error cases
+	 */
+	result = mount_file_entry_get_name(
+	          file_entry,
+	          name_buffer,
+	          sizeof( name_buffer ) / sizeof( system_character_t ),
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = mount_file_entry_get_name(
+	          file_entry,
+	          NULL,
+	          sizeof( name_buffer ) / sizeof( system_character_t ),
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = mount_file_entry_get_name(
+	          file_entry,
+	          name_buffer,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	if( result == -1 )
+	{
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+
+	result = mount_file_entry_get_name(
+	          file_entry,
+	          name_buffer,
+	          1,
+	          &error );
+
+	if( result == -1 )
+	{
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+	{
+		/* Test mount_file_entry_get_name with memcpy failing
+		 */
+		creg_test_memcpy_attempts_before_fail = 0;
+
+		result = mount_file_entry_get_name(
+		          file_entry,
+		          name_buffer,
+		          sizeof( name_buffer ) / sizeof( system_character_t ),
+		          &error );
+
+		if( creg_test_memcpy_attempts_before_fail != -1 )
+		{
+			creg_test_memcpy_attempts_before_fail = -1;
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		creg_test_memcpy_attempts_before_fail = -1;
+	}
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
+	/* Test mount_file_entry_read_buffer_at_offset with a value type entry
+	 */
+	{
+		mount_file_entry_t *value_file_entry = NULL;
+
+		result = mount_file_entry_initialize(
+		          &value_file_entry,
+		          file_system,
+		          _SYSTEM_STRING( "Test" ),
+		          4,
+		          MOUNT_FILE_ENTRY_TYPE_VALUE,
+		          NULL,
+		          NULL,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = mount_file_entry_read_buffer_at_offset(
+		          value_file_entry,
+		          name_buffer,
+		          (size_t) SSIZE_MAX + 1,
+		          0,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = mount_file_entry_read_buffer_at_offset(
+		          value_file_entry,
+		          name_buffer,
+		          sizeof( name_buffer ),
+		          -1,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_GREATER_THAN_INT(
+			 "result",
+			 result,
+			 -1 );
+		}
+
+		result = mount_file_entry_free(
+		          &value_file_entry,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+
+	result = mount_file_entry_free(
+	          &file_entry,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = mount_file_system_free(
+	          &file_system,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_entry != NULL )
+	{
+		mount_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	if( sub_entry != NULL )
+	{
+		mount_file_entry_free(
+		 &sub_entry,
+		 NULL );
+	}
+	if( file_system != NULL )
+	{
+		mount_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the mount_file_entry functions with an input file
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_mount_file_entry_with_input(
+     const system_character_t *source )
+{
+	libcerror_error_t *error         = NULL;
+	libcreg_file_t *creg_file        = NULL;
+	libcreg_key_t *creg_key          = NULL;
+	libcreg_value_t *creg_value      = NULL;
+	mount_file_entry_t *file_entry   = NULL;
+	mount_file_entry_t *sub_entry    = NULL;
+	mount_file_system_t *file_system = NULL;
+	int number_of_sub_file_entries   = 0;
+	int result                       = 0;
+
+	/* Open the source file and retrieve the root key
+	 */
+	result = libcreg_file_initialize(
+	          &creg_file,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcreg_file_open(
+	          creg_file,
+	          source,
+	          LIBCREG_OPEN_READ,
+	          &error );
+
+	if( result == -1 )
+	{
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libcreg_file_get_root_key(
+		          creg_file,
+		          &creg_key,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			result = mount_file_system_initialize(
+			          &file_system,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			/* Test mount_file_entry_get_number_of_sub_file_entries and
+			 * mount_file_entry_get_sub_file_entry_by_index with a key type entry
+			 */
+			result = mount_file_entry_initialize(
+			          &file_entry,
+			          file_system,
+			          _SYSTEM_STRING( "Test" ),
+			          4,
+			          MOUNT_FILE_ENTRY_TYPE_KEY,
+			          creg_key,
+			          NULL,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			result = mount_file_entry_get_number_of_sub_file_entries(
+			          file_entry,
+			          &number_of_sub_file_entries,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			if( number_of_sub_file_entries > 0 )
+			{
+				result = mount_file_entry_get_sub_file_entry_by_index(
+				          file_entry,
+				          0,
+				          &sub_entry,
+				          &error );
+
+				if( result == -1 )
+				{
+					CREG_TEST_ASSERT_IS_NOT_NULL(
+					 "error",
+					 error );
+
+					libcerror_error_free(
+					 &error );
+				}
+				else
+				{
+					CREG_TEST_ASSERT_IS_NULL(
+					 "error",
+					 error );
+
+					if( sub_entry != NULL )
+					{
+						/* A values sub-entry borrows the parent key;
+						 * detach it before freeing to avoid double-freeing creg_key.
+						 */
+						if( sub_entry->creg_key == creg_key )
+						{
+							sub_entry->creg_key = NULL;
+						}
+						result = mount_file_entry_free(
+						          &sub_entry,
+						          &error );
+
+						CREG_TEST_ASSERT_EQUAL_INT(
+						 "result",
+						 result,
+						 1 );
+
+						CREG_TEST_ASSERT_IS_NULL(
+						 "error",
+						 error );
+					}
+				}
+			}
+
+			result = mount_file_entry_get_sub_file_entry_by_index(
+			          file_entry,
+			          999999,
+			          &sub_entry,
+			          &error );
+
+			if( result == -1 )
+			{
+				CREG_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
+			else
+			{
+				CREG_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+			}
+
+			/* Detach creg_key before freeing file_entry so it can be reused
+			 * by the subsequent values entry test and freed explicitly below.
+			 */
+			file_entry->creg_key   = NULL;
+			file_entry->creg_value = NULL;
+
+			result = mount_file_entry_free(
+			          &file_entry,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			/* Test mount_file_entry_get_number_of_sub_file_entries with a values type entry
+			 */
+			result = mount_file_entry_initialize(
+			          &file_entry,
+			          file_system,
+			          _SYSTEM_STRING( "Test" ),
+			          4,
+			          MOUNT_FILE_ENTRY_TYPE_VALUES,
+			          creg_key,
+			          NULL,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			result = mount_file_entry_get_number_of_sub_file_entries(
+			          file_entry,
+			          &number_of_sub_file_entries,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			/* Detach creg_key before freeing file_entry so it is freed explicitly below.
+			 */
+			file_entry->creg_key   = NULL;
+			file_entry->creg_value = NULL;
+
+			result = mount_file_entry_free(
+			          &file_entry,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			/* Test mount_file_entry_read_buffer_at_offset with a value type entry
+			 */
+			result = mount_file_entry_initialize(
+			          &file_entry,
+			          file_system,
+			          _SYSTEM_STRING( "Test" ),
+			          4,
+			          MOUNT_FILE_ENTRY_TYPE_VALUE,
+			          NULL,
+			          creg_value,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			result = mount_file_entry_read_buffer_at_offset(
+			          file_entry,
+			          NULL,
+			          0,
+			          0,
+			          &error );
+
+			if( result == -1 )
+			{
+				CREG_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
+			else
+			{
+				CREG_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+			}
+
+			result = mount_file_entry_free(
+			          &file_entry,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			result = mount_file_system_free(
+			          &file_system,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			if( creg_key != NULL )
+			{
+				result = libcreg_key_free(
+				          &creg_key,
+				          &error );
+
+				CREG_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				CREG_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+			}
+		}
+
+		result = libcreg_file_close(
+		          creg_file,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+	}
+
+	result = libcreg_file_free(
+	          &creg_file,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( sub_entry != NULL )
+	{
+		if( sub_entry->creg_key == creg_key )
+		{
+			sub_entry->creg_key = NULL;
+		}
+		mount_file_entry_free(
+		 &sub_entry,
+		 NULL );
+	}
+	if( file_entry != NULL )
+	{
+		if( file_entry->creg_key == creg_key )
+		{
+			file_entry->creg_key = NULL;
+		}
+		mount_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	if( file_system != NULL )
+	{
+		mount_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	if( creg_key != NULL )
+	{
+		libcreg_key_free(
+		 &creg_key,
+		 NULL );
+	}
+	if( creg_value != NULL )
+	{
+		libcreg_value_free(
+		 &creg_value,
+		 NULL );
+	}
+	if( creg_file != NULL )
+	{
+		libcreg_file_free(
+		 &creg_file,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 int wmain(
-     int argc CREG_TEST_ATTRIBUTE_UNUSED,
-     wchar_t * const argv[] CREG_TEST_ATTRIBUTE_UNUSED )
+     int argc,
+     wchar_t * const argv[] )
 #else
 int main(
-     int argc CREG_TEST_ATTRIBUTE_UNUSED,
-     char * const argv[] CREG_TEST_ATTRIBUTE_UNUSED )
+     int argc,
+     char * const argv[] )
 #endif
 {
-	CREG_TEST_UNREFERENCED_PARAMETER( argc )
-	CREG_TEST_UNREFERENCED_PARAMETER( argv )
+	system_character_t *source = NULL;
+
+	if( argc > 1 )
+	{
+		source = argv[ argc - 1 ];
+	}
 
 	CREG_TEST_RUN(
 	 "mount_file_entry_initialize",
@@ -2314,6 +3297,18 @@ int main(
 	CREG_TEST_RUN(
 	 "mount_file_entry_read_buffer_at_offset",
 	 creg_test_tools_mount_file_entry_read_buffer_at_offset );
+
+	CREG_TEST_RUN(
+	 "mount_file_entry_validation",
+	 creg_test_tools_mount_file_entry_validation );
+
+	if( source != NULL )
+	{
+		CREG_TEST_RUN_WITH_ARGS(
+		 "mount_file_entry with input",
+		 creg_test_tools_mount_file_entry_with_input,
+		 source );
+	}
 
 	return( EXIT_SUCCESS );
 

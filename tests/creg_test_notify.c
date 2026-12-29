@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "creg_test_function_hooks.h"
 #include "creg_test_libcerror.h"
 #include "creg_test_libcreg.h"
 #include "creg_test_macros.h"
@@ -70,10 +71,60 @@ int creg_test_notify_set_stream(
 	 "error",
 	 error );
 
+#if defined( CREG_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_set failure
- */
+	result = libcreg_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	creg_test_fclose_attempts_before_fail = 0;
+
+	result = libcreg_notify_set_stream(
+	          NULL,
+	          &error );
+
+	if( creg_test_fclose_attempts_before_fail != -1 )
+	{
+		creg_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libcreg_notify_stream_close(
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( CREG_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -176,10 +227,59 @@ int creg_test_notify_stream_close(
 	 "error",
 	 error );
 
+#if defined( CREG_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_close failure
- */
+	result = libcreg_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	creg_test_fclose_attempts_before_fail = 0;
+
+	result = libcreg_notify_stream_close(
+	          &error );
+
+	if( creg_test_fclose_attempts_before_fail != -1 )
+	{
+		creg_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libcreg_notify_stream_close(
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( CREG_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 

@@ -31,6 +31,8 @@
 #endif
 
 #include "creg_test_libcerror.h"
+
+#include "creg_test_libcpath.h"
 #include "creg_test_macros.h"
 #include "creg_test_memory.h"
 #include "creg_test_unused.h"
@@ -48,7 +50,7 @@ int creg_test_tools_mount_handle_initialize(
 	int result                   = 0;
 
 #if defined( HAVE_CREG_TEST_MEMORY )
-	int number_of_malloc_fail_tests = 1;
+	int number_of_malloc_fail_tests = 2;
 	int number_of_memset_fail_tests = 1;
 	int test_number                 = 0;
 #endif
@@ -535,6 +537,74 @@ int creg_test_tools_mount_handle_open(
 	 "error",
 	 error );
 
+#if defined( HAVE_CREG_TEST_MEMORY )
+	{
+		int number_of_malloc_fail_tests = 2;
+		int test_number                 = 0;
+
+		result = mount_handle_initialize(
+		          &mount_handle,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		for( test_number = 0;
+		     test_number < number_of_malloc_fail_tests;
+		     test_number++ )
+		{
+			/* Test mount_handle_open with malloc failing
+			 */
+			creg_test_malloc_attempts_before_fail = test_number;
+
+			result = mount_handle_open(
+			          mount_handle,
+			          _SYSTEM_STRING( "creg_test_mount_handle_nonexistent_file" ),
+			          &error );
+
+
+			if( creg_test_malloc_attempts_before_fail != -1 )
+			{
+				creg_test_malloc_attempts_before_fail = -1;
+			}
+			else
+			{
+				CREG_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				CREG_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
+		}
+		creg_test_malloc_attempts_before_fail = -1;
+
+		result = mount_handle_free(
+		          &mount_handle,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
 	return( 1 );
 
 on_error:
@@ -735,20 +805,569 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the mount_handle_close function
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_mount_handle_close(
+      void )
+{
+	libcerror_error_t *error     = NULL;
+	mount_handle_t *mount_handle = NULL;
+	int result                   = 0;
+
+	/* Test error cases
+	 */
+	result = mount_handle_close(
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test closing without an open file
+	 */
+	result = mount_handle_initialize(
+	          &mount_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = mount_handle_close(
+	          mount_handle,
+	          &error );
+
+	if( result == -1 )
+	{
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+
+	result = mount_handle_free(
+	          &mount_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( mount_handle != NULL )
+	{
+		mount_handle_free(
+		 &mount_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the mount_handle_get_file_entry_by_path function with various paths
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_mount_handle_get_file_entry_by_path_variants(
+      void )
+{
+	libcerror_error_t *error         = NULL;
+	mount_file_entry_t *file_entry   = NULL;
+	mount_handle_t *mount_handle     = NULL;
+	int result                       = 0;
+
+	/* Test with a handle without an open file
+	 */
+	result = mount_handle_initialize(
+	          &mount_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = mount_handle_get_file_entry_by_path(
+	          mount_handle,
+	          _SYSTEM_STRING( "" ),
+	          &file_entry,
+	          &error );
+
+	if( result == -1 )
+	{
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+
+	{
+		system_character_t path[ 2 ] = { LIBCPATH_SEPARATOR, 0 };
+
+		result = mount_handle_get_file_entry_by_path(
+		          mount_handle,
+		          path,
+		          &file_entry,
+		          &error );
+	}
+
+	if( result == -1 )
+	{
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+
+	{
+		system_character_t path[ 7 ] = { LIBCPATH_SEPARATOR, 't', 'e', 's', 't', LIBCPATH_SEPARATOR, 0 };
+
+		result = mount_handle_get_file_entry_by_path(
+		          mount_handle,
+		          path,
+		          &file_entry,
+		          &error );
+	}
+
+	if( result == -1 )
+	{
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+
+	{
+		system_character_t path[ 10 ] = { LIBCPATH_SEPARATOR, '(', 'v', 'a', 'l', 'u', 'e', 's', ')', 0 };
+
+		result = mount_handle_get_file_entry_by_path(
+		          mount_handle,
+		          path,
+		          &file_entry,
+		          &error );
+	}
+
+	if( result == -1 )
+	{
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+
+	result = mount_handle_free(
+	          &mount_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( mount_handle != NULL )
+	{
+		mount_handle_free(
+		 &mount_handle,
+		 NULL );
+	}
+	if( file_entry != NULL )
+	{
+		mount_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the mount_handle functions with an input file
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_mount_handle_with_input(
+     const system_character_t *source )
+{
+	system_character_t nonexistent_path[ 17 ] = { LIBCPATH_SEPARATOR, 'n', 'o', 'n', 'e', 'x', 'i', 's', 't', 'e', 'n', 't', LIBCPATH_SEPARATOR, 'k', 'e', 'y', 0 };
+	system_character_t root_path[ 2 ]         = { LIBCPATH_SEPARATOR, 0 };
+	system_character_t test_path[ 7 ]         = { LIBCPATH_SEPARATOR, 't', 'e', 's', 't', LIBCPATH_SEPARATOR, 0 };
+	system_character_t values_path[ 10 ]      = { LIBCPATH_SEPARATOR, '(', 'v', 'a', 'l', 'u', 'e', 's', ')', 0 };
+	libcerror_error_t *error                  = NULL;
+	mount_file_entry_t *file_entry            = NULL;
+	mount_handle_t *mount_handle              = NULL;
+	int result                                = 0;
+
+	/* Test regular case
+	 */
+	result = mount_handle_initialize(
+	          &mount_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = mount_handle_open(
+	          mount_handle,
+	          source,
+	          &error );
+
+	if( result == -1 )
+	{
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = mount_handle_get_file_entry_by_path(
+		          mount_handle,
+		          root_path,
+		          &file_entry,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			if( file_entry != NULL )
+			{
+				result = mount_file_entry_free(
+				          &file_entry,
+				          &error );
+
+				CREG_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				CREG_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+			}
+		}
+		result = mount_handle_get_file_entry_by_path(
+		          mount_handle,
+		          nonexistent_path,
+		          &file_entry,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			if( file_entry != NULL )
+			{
+				result = mount_file_entry_free(
+				          &file_entry,
+				          &error );
+
+				CREG_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				CREG_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+			}
+		}
+		result = mount_handle_get_file_entry_by_path(
+		          mount_handle,
+		          test_path,
+		          &file_entry,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			if( file_entry != NULL )
+			{
+				result = mount_file_entry_free(
+				          &file_entry,
+				          &error );
+
+				CREG_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				CREG_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+			}
+		}
+		result = mount_handle_get_file_entry_by_path(
+		          mount_handle,
+		          values_path,
+		          &file_entry,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			if( file_entry != NULL )
+			{
+				result = mount_file_entry_free(
+				          &file_entry,
+				          &error );
+
+				CREG_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				CREG_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+			}
+		}
+		result = mount_handle_close(
+		          mount_handle,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+	}
+
+	result = mount_handle_free(
+	          &mount_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_entry != NULL )
+	{
+		mount_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	if( mount_handle != NULL )
+	{
+		mount_handle_free(
+		 &mount_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 int wmain(
-     int argc CREG_TEST_ATTRIBUTE_UNUSED,
-     wchar_t * const argv[] CREG_TEST_ATTRIBUTE_UNUSED )
+     int argc,
+     wchar_t * const argv[] )
 #else
 int main(
-     int argc CREG_TEST_ATTRIBUTE_UNUSED,
-     char * const argv[] CREG_TEST_ATTRIBUTE_UNUSED )
+     int argc,
+     char * const argv[] )
 #endif
 {
-	CREG_TEST_UNREFERENCED_PARAMETER( argc )
-	CREG_TEST_UNREFERENCED_PARAMETER( argv )
+	system_character_t *source = NULL;
+
+	if( argc > 1 )
+	{
+		source = argv[ argc - 1 ];
+	}
 
 	CREG_TEST_RUN(
 	 "mount_handle_initialize",
@@ -769,6 +1388,22 @@ int main(
 	CREG_TEST_RUN(
 	 "mount_handle_get_file_entry_by_path",
 	 creg_test_tools_mount_handle_get_file_entry_by_path );
+
+	CREG_TEST_RUN(
+	 "mount_handle_get_file_entry_by_path_variants",
+	 creg_test_tools_mount_handle_get_file_entry_by_path_variants );
+
+	CREG_TEST_RUN(
+	 "mount_handle_close",
+	 creg_test_tools_mount_handle_close );
+
+	if( source != NULL )
+	{
+		CREG_TEST_RUN_WITH_ARGS(
+		 "mount_handle with input",
+		 creg_test_tools_mount_handle_with_input,
+		 source );
+	}
 
 	return( EXIT_SUCCESS );
 

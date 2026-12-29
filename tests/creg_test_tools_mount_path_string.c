@@ -31,6 +31,7 @@
 #include "creg_test_libcpath.h"
 #include "creg_test_libcreg.h"
 #include "creg_test_macros.h"
+#include "creg_test_memory.h"
 #include "creg_test_unused.h"
 
 #include "../cregtools/mount_path_string.h"
@@ -47,8 +48,9 @@
 int creg_test_tools_mount_path_string_copy_hexadecimal_to_integer_32_bit(
      void )
 {
-	system_character_t error_string[ 5 ] = { '2', '0', 'Z', '8', 0 };
-	system_character_t string[ 5 ]       = { '2', '0', '2', '8', 0 };
+	system_character_t error_string[ 5 ]     = { '2', '0', 'Z', '8', 0 };
+	system_character_t lowercase_string[ 5 ] = { '2', '0', 'a', 'b', 0 };
+	system_character_t string[ 5 ]             = { '2', '0', '2', '8', 0 };
 	libcerror_error_t *error             = NULL;
 	uint32_t value_32bit                 = 0;
 	int result                           = 0;
@@ -70,6 +72,26 @@ int creg_test_tools_mount_path_string_copy_hexadecimal_to_integer_32_bit(
 	 "value_32bit",
 	 value_32bit,
 	 (uint32_t) 0x2028 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = mount_path_string_copy_hexadecimal_to_integer_32_bit(
+	          lowercase_string,
+	          4,
+	          &value_32bit,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_EQUAL_UINT32(
+	 "value_32bit",
+	 value_32bit,
+	 (uint32_t) 0x20ab );
 
 	CREG_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -527,6 +549,243 @@ int creg_test_tools_mount_path_string_copy_from_key_path(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_CREG_TEST_MEMORY )
+	{
+		int number_of_malloc_fail_tests = 1;
+		int test_number                 = 0;
+
+		for( test_number = 0;
+		     test_number < number_of_malloc_fail_tests;
+		     test_number++ )
+		{
+			/* Test mount_path_string_copy_from_key_path with malloc failing
+			 */
+			creg_test_malloc_attempts_before_fail = test_number;
+
+			result = mount_path_string_copy_from_key_path(
+			          &path,
+			          &path_size,
+			          key_path1,
+			          4,
+			          &error );
+
+			if( creg_test_malloc_attempts_before_fail != -1 )
+			{
+				creg_test_malloc_attempts_before_fail = -1;
+			}
+			else
+			{
+				CREG_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				CREG_TEST_ASSERT_IS_NULL(
+				 "path",
+				 path );
+
+				CREG_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
+		}
+	}
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
+	{
+		system_character_t key_path_exceeds_maximum[ 5 ] = { 't', 'e', 's', 't', 0 };
+
+		result = mount_path_string_copy_from_key_path(
+		          &path,
+		          &path_size,
+		          key_path_exceeds_maximum,
+		          (size_t) ( ( SSIZE_MAX - 1 ) / ( sizeof( system_character_t ) * 10 ) ) + 1,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	{
+		system_character_t key_path_invalid[ 4 ] = { 't', 'e', 0xd800, 't', 0 };
+
+		result = mount_path_string_copy_from_key_path(
+		          &path,
+		          &path_size,
+		          key_path_invalid,
+		          3,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			memory_free(
+			 path );
+
+			path = NULL;
+		}
+	}
+	{
+		system_character_t key_path_special[ 9 ] = {
+			0x0000e000, 0x0000f8ff, 0x0000fdd0, 0x0000fffe,
+			0x000f0000, 0x000ffffd, 0x00100000, 0x0010fffd,
+			0 };
+
+		result = mount_path_string_copy_from_key_path(
+		          &path,
+		          &path_size,
+		          key_path_special,
+		          8,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "path",
+		 path );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		memory_free(
+		 path );
+
+		path = NULL;
+	}
+#else
+	{
+		system_character_t key_path_invalid[ 7 ] = { 't', 'e', 0xed, 0xa0, 0x80, 't', 0 };
+
+		result = mount_path_string_copy_from_key_path(
+		          &path,
+		          &path_size,
+		          key_path_invalid,
+		          5,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			memory_free(
+			 path );
+
+			path = NULL;
+		}
+	}
+	{
+		system_character_t key_path_special[ 29 ] = {
+			0xee, 0x80, 0x80, 0xef, 0xa3, 0xbf, 0xef, 0xb7,
+			0x90, 0xef, 0xbf, 0xbe, 0xf3, 0xb0, 0x80, 0x80,
+			0xf3, 0xbf, 0xbf, 0xbd, 0xf4, 0x80, 0x80, 0x80,
+			0xf4, 0x8f, 0xbf, 0xbd, 0 };
+
+		result = mount_path_string_copy_from_key_path(
+		          &path,
+		          &path_size,
+		          key_path_special,
+		          28,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "path",
+		 path );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		memory_free(
+		 path );
+
+		path = NULL;
+	}
+#endif /* defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
+
+	{
+		system_character_t key_path_with_nul[ 5 ] = { 't', 'e', 0, 't', 0 };
+
+		result = mount_path_string_copy_from_key_path(
+		          &path,
+		          &path_size,
+		          key_path_with_nul,
+		          4,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "path",
+		 path );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		memory_free(
+		 path );
+
+		path = NULL;
+	}
+
 	return( 1 );
 
 on_error:
@@ -877,6 +1136,364 @@ int creg_test_tools_mount_path_string_copy_to_key_path(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+	{
+		int number_of_malloc_fail_tests = 1;
+		int test_number                 = 0;
+
+		for( test_number = 0;
+		     test_number < number_of_malloc_fail_tests;
+		     test_number++ )
+		{
+			/* Test mount_path_string_copy_to_key_path with malloc failing
+			 */
+			creg_test_malloc_attempts_before_fail = test_number;
+
+			result = mount_path_string_copy_to_key_path(
+			          path1,
+			          5,
+			          &key_path,
+			          &key_path_size,
+			          &error );
+
+			if( creg_test_malloc_attempts_before_fail != -1 )
+			{
+				creg_test_malloc_attempts_before_fail = -1;
+			}
+			else
+			{
+				CREG_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				CREG_TEST_ASSERT_IS_NULL(
+				 "key_path",
+				 key_path );
+
+				CREG_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
+		}
+	}
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
+	{
+		system_character_t path_exceeds_maximum[ 2 ] = { LIBCPATH_SEPARATOR, 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_exceeds_maximum,
+		          (size_t) ( ( SSIZE_MAX / sizeof( system_character_t ) ) + 1 ),
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+	{
+		system_character_t path_with_nul[ 6 ] = { LIBCPATH_SEPARATOR, 't', 'e', 0, 't', 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_with_nul,
+		          5,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "key_path",
+		 key_path );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		memory_free(
+		 key_path );
+
+		key_path = NULL;
+	}
+
+	{
+		system_character_t path_trailing_escape[ 5 ]     = { LIBCPATH_SEPARATOR, 't', 'e', ESCAPE_CHARACTER, 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_trailing_escape,
+		          4,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+	{
+		system_character_t path_short_x_escape[ 6 ]               = { LIBCPATH_SEPARATOR, 't', ESCAPE_CHARACTER, 'x', '0', 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_short_x_escape,
+		          5,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+	{
+		system_character_t path_invalid_x_escape[ 7 ]             = { LIBCPATH_SEPARATOR, 't', ESCAPE_CHARACTER, 'x', 'Z', 'Z', 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_invalid_x_escape,
+		          6,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+	{
+		system_character_t path_out_of_bounds_x_escape[ 7 ]           = { LIBCPATH_SEPARATOR, 't', ESCAPE_CHARACTER, 'x', '4', '1', 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_out_of_bounds_x_escape,
+		          6,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+	{
+		system_character_t path_short_u_escape[ 7 ]               = { LIBCPATH_SEPARATOR, 't', ESCAPE_CHARACTER, 'U', '0', '0', 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_short_u_escape,
+		          5,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+	{
+		system_character_t path_invalid_u_escape[ 13 ]             = { LIBCPATH_SEPARATOR, 't', ESCAPE_CHARACTER, 'U', 'Z', 'Z', 'Z', 'Z', 'Z', 'Z', 'Z', 'Z', 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_invalid_u_escape,
+		          10,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+	{
+		system_character_t path_out_of_bounds_u_escape[ 13 ]           = { LIBCPATH_SEPARATOR, 't', ESCAPE_CHARACTER, 'U', '0', '0', '0', '0', '0', '0', '4', '1', 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_out_of_bounds_u_escape,
+		          10,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+	{
+		system_character_t path_invalid_escape[ 5 ]                 = { LIBCPATH_SEPARATOR, 't', ESCAPE_CHARACTER, 'q', 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_invalid_escape,
+		          4,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	{
+		system_character_t path_invalid_utf16[ 5 ]                 = { LIBCPATH_SEPARATOR, 't', 'e', 0xd800, 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_invalid_utf16,
+		          3,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			memory_free(
+			 key_path );
+
+			key_path = NULL;
+		}
+	}
+#else
+	{
+		system_character_t path_invalid_utf8[ 7 ]                   = { LIBCPATH_SEPARATOR, 't', 'e', 0xed, 0xa0, 0x80, 0 };
+
+		result = mount_path_string_copy_to_key_path(
+		          path_invalid_utf8,
+		          5,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		if( result == -1 )
+		{
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			memory_free(
+			 key_path );
+
+			key_path = NULL;
+		}
+	}
+#endif /* defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
 
 	return( 1 );
 

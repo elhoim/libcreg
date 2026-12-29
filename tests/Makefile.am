@@ -342,6 +342,7 @@ creg_test_key_tree_LDADD = \
 	@PTHREAD_LIBADD@
 
 creg_test_notify_SOURCES = \
+	creg_test_function_hooks.c creg_test_function_hooks.h \
 	creg_test_libcerror.h \
 	creg_test_libcreg.h \
 	creg_test_macros.h \
@@ -380,6 +381,7 @@ creg_test_support_LDADD = \
 
 creg_test_tools_export_handle_SOURCES = \
 	../cregtools/export_handle.c ../cregtools/export_handle.h \
+	creg_test_function_hooks.c creg_test_function_hooks.h \
 	creg_test_libcerror.h \
 	creg_test_macros.h \
 	creg_test_memory.c creg_test_memory.h \
@@ -447,6 +449,7 @@ creg_test_tools_mount_file_system_SOURCES = \
 	../cregtools/mount_file_system.c ../cregtools/mount_file_system.h \
 	../cregtools/mount_path_string.c ../cregtools/mount_path_string.h \
 	creg_test_libcerror.h \
+	creg_test_libcpath.h \
 	creg_test_macros.h \
 	creg_test_memory.c creg_test_memory.h \
 	creg_test_tools_mount_file_system.c \
@@ -479,6 +482,7 @@ creg_test_tools_mount_path_string_SOURCES = \
 	creg_test_libcerror.h \
 	creg_test_libcpath.h \
 	creg_test_macros.h \
+	creg_test_memory.c creg_test_memory.h \
 	creg_test_tools_mount_path_string.c \
 	creg_test_unused.h
 
@@ -501,6 +505,7 @@ creg_test_tools_output_LDADD = \
 
 creg_test_tools_signal_SOURCES = \
 	../cregtools/cregtools_signal.c ../cregtools/cregtools_signal.h \
+	creg_test_function_hooks.c creg_test_function_hooks.h \
 	creg_test_libcerror.h \
 	creg_test_macros.h \
 	creg_test_tools_signal.c \

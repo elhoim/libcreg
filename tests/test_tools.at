@@ -244,6 +244,11 @@ RUN_TEST_BINARIES(
   [SKIP_TOOLS_TESTS],
   [tools_export_handle tools_getopt tools_info_handle tools_log_handle tools_mount_file_entry tools_mount_file_system tools_mount_handle tools_mount_path_string tools_output tools_signal])
 
+RUN_TEST_BINARIES_WITH_INPUT(
+  [SKIP_TOOLS_TESTS],
+  [tools_export_handle tools_info_handle tools_mount_file_entry tools_mount_file_system tools_mount_handle],
+  test_inputs_creginfo)
+
 RUN_TEST_CREGTOOL_AND_COMPARE_STDOUT(
   [creginfo],
   [creginfo],

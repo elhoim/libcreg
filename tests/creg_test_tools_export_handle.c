@@ -31,7 +31,9 @@
 #include <stdlib.h>
 #endif
 
+#include "creg_test_function_hooks.h"
 #include "creg_test_libcerror.h"
+
 #include "creg_test_macros.h"
 #include "creg_test_memory.h"
 #include "creg_test_unused.h"
@@ -49,7 +51,7 @@ int creg_test_tools_export_handle_initialize(
 	int result                      = 0;
 
 #if defined( HAVE_CREG_TEST_MEMORY )
-	int number_of_malloc_fail_tests = 1;
+	int number_of_malloc_fail_tests = 2;
 	int number_of_memset_fail_tests = 1;
 	int test_number                 = 0;
 #endif
@@ -836,6 +838,689 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the export_handle_export_key function
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_export_handle_export_key(
+      void )
+{
+	export_handle_t *export_handle = NULL;
+	libcerror_error_t *error      = NULL;
+	int result                    = 0;
+
+	/* Test error cases
+	 */
+	result = export_handle_export_key(
+	          NULL,
+	          NULL,
+	          0,
+	          NULL,
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = export_handle_initialize(
+	          &export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = export_handle_export_key(
+	          export_handle,
+	          NULL,
+	          0,
+	          NULL,
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = export_handle_export_key(
+	          export_handle,
+	          _SYSTEM_STRING( "test" ),
+	          (size_t) SSIZE_MAX,
+	          NULL,
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = export_handle_export_key(
+	          export_handle,
+	          _SYSTEM_STRING( "test" ),
+	          4,
+	          NULL,
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = export_handle_free(
+	          &export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( export_handle != NULL )
+	{
+		export_handle_free(
+		 &export_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#if defined( CREG_TEST_FUNCTION_HOOKS )
+/* Tests the export_handle_print_data function with the fprintf function failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_export_handle_print_data_function_hooks(
+      void )
+{
+	export_handle_t *export_handle = NULL;
+	libcerror_error_t *error      = NULL;
+	uint8_t data[ 16 ]            = {
+		0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+		0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f };
+	FILE *file_stream             = NULL;
+	int number_of_fprintf_fail_tests = 46;
+	int result                      = 0;
+	int test_number                 = 0;
+
+	/* Test error cases with the fprintf function failing
+	 */
+	result = export_handle_initialize(
+	          &export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	file_stream = file_stream_open(
+	               _SYSTEM_STRING( "export_handle_test.log" ),
+	               FILE_STREAM_OPEN_WRITE );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	for( test_number = 0;
+	     test_number < number_of_fprintf_fail_tests;
+	     test_number++ )
+	{
+		creg_test_fprintf_attempts_before_fail = test_number;
+
+		result = export_handle_print_data(
+		          export_handle,
+		          file_stream,
+		          data,
+		          sizeof( data ),
+		          &error );
+
+		if( creg_test_fprintf_attempts_before_fail != -1 )
+		{
+			creg_test_fprintf_attempts_before_fail = -1;
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+	}
+	for( test_number = 0;
+	     test_number < number_of_fprintf_fail_tests;
+	     test_number++ )
+	{
+		creg_test_fprintf_attempts_before_fail = test_number;
+
+		result = export_handle_print_data(
+		          export_handle,
+		          file_stream,
+		          data,
+		          5,
+		          &error );
+
+		if( creg_test_fprintf_attempts_before_fail != -1 )
+		{
+			creg_test_fprintf_attempts_before_fail = -1;
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+	}
+	creg_test_fprintf_attempts_before_fail = -1;
+
+	result = file_stream_close(
+	          file_stream );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	file_stream = NULL;
+
+	result = export_handle_free(
+	          &export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( export_handle != NULL )
+	{
+		export_handle_free(
+		 &export_handle,
+		 NULL );
+	}
+	if( file_stream != NULL )
+	{
+		file_stream_close(
+		 file_stream );
+	}
+	return( 0 );
+}
+#endif /* defined( CREG_TEST_FUNCTION_HOOKS ) */
+
+/* Tests the export_handle_export_file function with an input file
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_export_handle_export_file_with_input(
+     const system_character_t *source )
+{
+	export_handle_t *export_handle = NULL;
+	libcerror_error_t *error      = NULL;
+	FILE *notify_stream            = NULL;
+	int result                    = 0;
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 64;
+	int test_number                 = 0;
+#endif
+
+	/* Test regular case
+	 */
+	result = export_handle_initialize(
+	          &export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	notify_stream = file_stream_open(
+	               _SYSTEM_STRING( "export_handle_test.log" ),
+	               FILE_STREAM_OPEN_WRITE );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "notify_stream",
+	 notify_stream );
+
+	export_handle->notify_stream = notify_stream;
+
+	result = export_handle_open_input(
+	          export_handle,
+	          source,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = export_handle_export_file(
+	          export_handle,
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = export_handle_close_input(
+	          export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = export_handle_free(
+	          &export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+	/* Test error cases with malloc failing
+	 */
+	result = export_handle_initialize(
+	          &export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	export_handle->notify_stream = notify_stream;
+
+	result = export_handle_open_input(
+	          export_handle,
+	          source,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		creg_test_malloc_attempts_before_fail = test_number;
+
+		result = export_handle_export_file(
+		          export_handle,
+		          NULL,
+		          &error );
+
+		if( creg_test_malloc_attempts_before_fail != -1 )
+		{
+			creg_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	creg_test_malloc_attempts_before_fail = -1;
+
+	result = export_handle_close_input(
+	          export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = export_handle_free(
+	          &export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
+	result = file_stream_close(
+	          notify_stream );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	notify_stream = NULL;
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( export_handle != NULL )
+	{
+		export_handle_free(
+		 &export_handle,
+		 NULL );
+	}
+	if( notify_stream != NULL )
+	{
+		file_stream_close(
+		 notify_stream );
+	}
+	return( 0 );
+}
+
+/* Tests the export_handle_export_key_path function with an input file
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_export_handle_export_key_path_with_input(
+     const system_character_t *source )
+{
+	export_handle_t *export_handle = NULL;
+	libcerror_error_t *error      = NULL;
+	FILE *notify_stream            = NULL;
+	int result                    = 0;
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 64;
+	int test_number                 = 0;
+#endif
+
+	/* Test regular case
+	 */
+	result = export_handle_initialize(
+	          &export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	notify_stream = file_stream_open(
+	               _SYSTEM_STRING( "export_handle_test.log" ),
+	               FILE_STREAM_OPEN_WRITE );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "notify_stream",
+	 notify_stream );
+
+	export_handle->notify_stream = notify_stream;
+
+	result = export_handle_open_input(
+	          export_handle,
+	          source,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test a key path that does not exist
+	 */
+	result = export_handle_export_key_path(
+	          export_handle,
+	          _SYSTEM_STRING( "NonExistentKeyPath" ),
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test an empty key path that refers to the root key
+	 */
+	result = export_handle_export_key_path(
+	          export_handle,
+	          _SYSTEM_STRING( "" ),
+	          NULL,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+	/* Test error cases with malloc failing
+	 */
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		creg_test_malloc_attempts_before_fail = test_number;
+
+		result = export_handle_export_key_path(
+		          export_handle,
+		          _SYSTEM_STRING( "" ),
+		          NULL,
+		          &error );
+
+		if( creg_test_malloc_attempts_before_fail != -1 )
+		{
+			creg_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	creg_test_malloc_attempts_before_fail = -1;
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
+	result = export_handle_close_input(
+	          export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = export_handle_free(
+	          &export_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = file_stream_close(
+	          notify_stream );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	notify_stream = NULL;
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( export_handle != NULL )
+	{
+		export_handle_free(
+		 &export_handle,
+		 NULL );
+	}
+	if( notify_stream != NULL )
+	{
+		file_stream_close(
+		 notify_stream );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -848,8 +1533,15 @@ int main(
      char * const argv[] CREG_TEST_ATTRIBUTE_UNUSED )
 #endif
 {
+	system_character_t *source = NULL;
+
 	CREG_TEST_UNREFERENCED_PARAMETER( argc )
 	CREG_TEST_UNREFERENCED_PARAMETER( argv )
+
+	if( argc > 1 )
+	{
+		source = argv[ argc - 1 ];
+	}
 
 	CREG_TEST_RUN(
 	 "export_handle_initialize",
@@ -872,8 +1564,32 @@ int main(
 	 creg_test_tools_export_handle_open_input );
 
 	CREG_TEST_RUN(
+	 "export_handle_export_key",
+	 creg_test_tools_export_handle_export_key );
+
+	CREG_TEST_RUN(
 	 "export_handle_export_key_path",
 	 creg_test_tools_export_handle_export_key_path );
+
+#if defined( CREG_TEST_FUNCTION_HOOKS )
+	CREG_TEST_RUN(
+	 "export_handle_print_data_function_hooks",
+	 creg_test_tools_export_handle_print_data_function_hooks );
+#endif /* defined( CREG_TEST_FUNCTION_HOOKS ) */
+
+	if( source != NULL )
+	{
+		CREG_TEST_RUN_WITH_ARGS(
+		 "export_handle_export_file with input",
+		 creg_test_tools_export_handle_export_file_with_input,
+		 source );
+
+
+		CREG_TEST_RUN_WITH_ARGS(
+		 "export_handle_export_key_path with input",
+		 creg_test_tools_export_handle_export_key_path_with_input,
+		 source );
+	}
 
 	return( EXIT_SUCCESS );
 

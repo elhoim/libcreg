@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "creg_test_function_hooks.h"
 #include "creg_test_libcerror.h"
 #include "creg_test_macros.h"
 #include "creg_test_unused.h"
@@ -124,6 +125,35 @@ int creg_test_tools_signal_attach(
 	libcerror_error_free(
 	 &error );
 
+#if !defined( WINAPI ) && defined( CREG_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	creg_test_signal_attempts_before_fail = 0;
+
+	result = cregtools_signal_attach(
+	          creg_test_tools_signal_handler_function,
+	          &error );
+
+	if( creg_test_signal_attempts_before_fail != -1 )
+	{
+		creg_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* !defined( WINAPI ) && defined( CREG_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -157,6 +187,47 @@ int creg_test_tools_signal_detach(
 	CREG_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+#if !defined( WINAPI ) && defined( CREG_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	creg_test_signal_attempts_before_fail = 0;
+
+	result = cregtools_signal_detach(
+	          &error );
+
+	if( creg_test_signal_attempts_before_fail != -1 )
+	{
+		creg_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Restore the default signal handler
+	 */
+	result = cregtools_signal_detach(
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* !defined( WINAPI ) && defined( CREG_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
