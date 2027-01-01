@@ -191,6 +191,10 @@
 				RelativePath="..\..\tests\creg_test_tools_mount_file_system.c"
 				>
 			</File>
+			<File
+				RelativePath="..\..\tests\creg_test_function_hooks.c"
+				>
+			</File>
 		</Filter>
 		<Filter
 			Name="Header Files"
@@ -215,6 +219,10 @@
 			</File>
 			<File
 				RelativePath="..\..\tests\creg_test_memory.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\creg_test_function_hooks.h"
 				>
 			</File>
 			<File

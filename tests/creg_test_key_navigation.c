@@ -1522,6 +1522,386 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the read functions of a key navigation that already has a cache
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_key_navigation_read_already_set(
+     void )
+{
+	libbfio_handle_t *file_io_handle         = NULL;
+	libcerror_error_t *error                 = NULL;
+	libcreg_io_handle_t *io_handle           = NULL;
+	libcreg_key_navigation_t *key_navigation = NULL;
+	int result                               = 0;
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+	int number_of_malloc_fail_tests          = 64;
+	int test_number                          = 0;
+#endif
+
+	result = libcreg_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = creg_test_open_file_io_handle(
+	          &file_io_handle,
+	          creg_test_key_navigation_file_data,
+	          238,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcreg_key_navigation_initialize(
+	          &key_navigation,
+	          io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	key_navigation->key_hierarchy_cache = (libfcache_cache_t *) 0x12345678UL;
+
+	result = libcreg_key_navigation_read_file_io_handle(
+	          key_navigation,
+	          file_io_handle,
+	          &error );
+
+	key_navigation->key_hierarchy_cache = NULL;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	key_navigation->data_blocks_cache = (libfcache_cache_t *) 0x12345678UL;
+
+	result = libcreg_key_navigation_read_data_blocks(
+	          key_navigation,
+	          file_io_handle,
+	          0x20,
+	          238,
+	          &error );
+
+	key_navigation->data_blocks_cache = NULL;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libcreg_key_navigation_free(
+	          &key_navigation,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+	/* Test libcreg_key_navigation_read_data_blocks with every allocation failing
+	 */
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libcreg_key_navigation_initialize(
+		          &key_navigation,
+		          io_handle,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		creg_test_malloc_attempts_before_fail = test_number;
+
+		result = libcreg_key_navigation_read_data_blocks(
+		          key_navigation,
+		          file_io_handle,
+		          0x78,
+		          238,
+		          &error );
+
+		if( creg_test_malloc_attempts_before_fail != -1 )
+		{
+			creg_test_malloc_attempts_before_fail = -1;
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libcreg_key_navigation_free(
+		          &key_navigation,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
+	result = creg_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libcreg_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( key_navigation != NULL )
+	{
+		libcreg_key_navigation_free(
+		 &key_navigation,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libcreg_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* A free function that fails
+ * Returns -1
+ */
+int creg_test_key_navigation_failing_free(
+     intptr_t **value CREG_TEST_ATTRIBUTE_UNUSED,
+     libcerror_error_t **error )
+{
+	CREG_TEST_UNREFERENCED_PARAMETER( value )
+
+	libcerror_error_set(
+	 error,
+	 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+	 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+	 "creg_test_key_navigation_failing_free: unable to free." );
+
+	return( -1 );
+}
+
+/* Tests libcreg_key_navigation_free with one of the members failing to free
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_key_navigation_free_member_failures(
+     void )
+{
+	libcerror_error_t *error                 = NULL;
+	libcreg_io_handle_t *io_handle           = NULL;
+	libcreg_key_navigation_t *key_navigation = NULL;
+	libfcache_cache_t **cache                = NULL;
+	intptr_t value                           = 0;
+	int member_index                         = 0;
+	int result                               = 0;
+
+	result = libcreg_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* The members are: key hierarchy area, key hierarchy cache,
+	 * data blocks list and data blocks cache
+	 */
+	for( member_index = 0;
+	     member_index < 4;
+	     member_index++ )
+	{
+		result = libcreg_key_navigation_initialize(
+		          &key_navigation,
+		          io_handle,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		if( member_index == 0 )
+		{
+			result = libfdata_area_initialize(
+			          &( key_navigation->key_hierarchy_area ),
+			          28,
+			          &value,
+			          &creg_test_key_navigation_failing_free,
+			          NULL,
+			          (int (*)(intptr_t *, intptr_t *, libfdata_area_t *, libfdata_cache_t *, off64_t, int, off64_t, size64_t, uint32_t, uint8_t, libcerror_error_t **)) &libcreg_io_handle_read_key_hierarchy_entry,
+			          NULL,
+			          LIBFDATA_DATA_HANDLE_FLAG_MANAGED,
+			          &error );
+		}
+		else if( member_index == 2 )
+		{
+			result = libfdata_list_initialize(
+			          &( key_navigation->data_blocks_list ),
+			          &value,
+			          &creg_test_key_navigation_failing_free,
+			          NULL,
+			          (int (*)(intptr_t *, intptr_t *, libfdata_list_element_t *, libfdata_cache_t *, int, off64_t, size64_t, uint32_t, uint8_t, libcerror_error_t **)) &libcreg_key_navigation_read_data_block_element_data,
+			          NULL,
+			          LIBFDATA_DATA_HANDLE_FLAG_MANAGED,
+			          &error );
+		}
+		else
+		{
+			cache = &( key_navigation->key_hierarchy_cache );
+
+			if( member_index == 3 )
+			{
+				cache = &( key_navigation->data_blocks_cache );
+			}
+			result = libfcache_cache_initialize(
+			          cache,
+			          1,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			result = libfcache_cache_set_value_by_index(
+			          *cache,
+			          0,
+			          0,
+			          0,
+			          0,
+			          &value,
+			          &creg_test_key_navigation_failing_free,
+			          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+			          &error );
+		}
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libcreg_key_navigation_free(
+		          &key_navigation,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "key_navigation",
+		 key_navigation );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libcreg_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( key_navigation != NULL )
+	{
+		libcreg_key_navigation_free(
+		 &key_navigation,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libcreg_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT ) */
 
 /* The main program
@@ -1552,6 +1932,10 @@ int main(
 	CREG_TEST_UNREFERENCED_PARAMETER( argv )
 
 #if defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT )
+
+	CREG_TEST_RUN(
+	 "libcreg_key_navigation_free",
+	 creg_test_key_navigation_free_member_failures );
 
 	CREG_TEST_RUN(
 	 "libcreg_key_navigation_initialize",
@@ -1698,6 +2082,10 @@ int main(
 	CREG_TEST_RUN(
 	 "libcreg_key_navigation_read_data_block_element_data",
 	 creg_test_key_navigation_read_data_block_element_data );
+
+	CREG_TEST_RUN(
+	 "libcreg_key_navigation_read_already_set",
+	 creg_test_key_navigation_read_already_set );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT ) */
 

@@ -34,11 +34,15 @@
 #include "creg_test_libcreg.h"
 #include "creg_test_macros.h"
 #include "creg_test_memory.h"
+#include "creg_test_rwlock.h"
 #include "creg_test_unused.h"
 
 #include "../libcreg/libcreg_definitions.h"
 #include "../libcreg/libcreg_io_handle.h"
 #include "../libcreg/libcreg_key.h"
+#include "../libcreg/libcreg_key_descriptor.h"
+#include "../libcreg/libcreg_key_item.h"
+#include "../libcreg/libcreg_libcdata.h"
 #include "../libcreg/libcreg_key_navigation.h"
 
 #if !defined( LIBCREG_HAVE_BFIO )
@@ -332,6 +336,206 @@ on_error:
 }
 
 #endif /* defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT ) */
+
+#if defined( HAVE_CREG_TEST_RWLOCK )
+
+/* Calls one of the key functions
+ * Returns the result of the function
+ */
+int creg_test_key_call_function(
+     libcreg_key_t *key,
+     int function_index,
+     libcerror_error_t **error )
+{
+	uint16_t utf16_string[ 16 ] = {
+		'S', 'o', 'f', 't', 'w', 'a', 'r', 'e', 0 };
+	uint8_t utf8_string[ 32 ]   = {
+		'S', 'o', 'f', 't', 'w', 'a', 'r', 'e', 0 };
+
+	libcreg_key_t *sub_key      = NULL;
+	libcreg_value_t *value      = NULL;
+	off64_t offset              = 0;
+	size_t size                 = 0;
+	int number_of_entries       = 0;
+	int result                  = 0;
+
+	switch( function_index )
+	{
+		case 0:
+			result = libcreg_key_is_corrupted( key, error );
+			break;
+
+		case 1:
+			result = libcreg_key_get_offset( key, &offset, error );
+			break;
+
+		case 2:
+			result = libcreg_key_get_name_size( key, &size, error );
+			break;
+
+		case 3:
+			result = libcreg_key_get_name( key, utf8_string, 32, error );
+			break;
+
+		case 4:
+			result = libcreg_key_get_utf8_name_size( key, &size, error );
+			break;
+
+		case 5:
+			result = libcreg_key_get_utf8_name( key, utf8_string, 32, error );
+			break;
+
+		case 6:
+			result = libcreg_key_get_utf16_name_size( key, &size, error );
+			break;
+
+		case 7:
+			result = libcreg_key_get_utf16_name( key, utf16_string, 16, error );
+			break;
+
+		case 8:
+			result = libcreg_key_get_number_of_values( key, &number_of_entries, error );
+			break;
+
+		case 9:
+			result = libcreg_key_get_number_of_sub_keys( key, &number_of_entries, error );
+			break;
+
+		case 10:
+			result = libcreg_key_get_value_by_index( key, 0, &value, error );
+			break;
+
+		case 11:
+			result = libcreg_key_get_value_by_utf8_name( key, (uint8_t *) "StrVal", 6, &value, error );
+			break;
+
+		case 12:
+			result = libcreg_key_get_value_by_utf16_name( key, utf16_string, 8, &value, error );
+			break;
+
+		case 13:
+			result = libcreg_key_get_sub_key_by_index( key, 0, &sub_key, error );
+			break;
+
+		case 14:
+			result = libcreg_key_get_sub_key_by_utf8_name( key, (uint8_t *) "Child", 5, &sub_key, error );
+			break;
+
+		case 15:
+			result = libcreg_key_get_sub_key_by_utf8_path( key, (uint8_t *) "Child", 5, &sub_key, error );
+			break;
+
+		case 16:
+			result = libcreg_key_get_sub_key_by_utf16_name( key, utf16_string, 8, &sub_key, error );
+			break;
+
+		case 17:
+			result = libcreg_key_get_sub_key_by_utf16_path( key, utf16_string, 8, &sub_key, error );
+			break;
+
+		default:
+			break;
+	}
+	if( value != NULL )
+	{
+		libcreg_value_free(
+		 &value,
+		 NULL );
+	}
+	if( sub_key != NULL )
+	{
+		libcreg_key_free(
+		 &sub_key,
+		 NULL );
+	}
+	return( result );
+}
+
+/* Tests the key functions with the read/write lock functions failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_key_read_write_lock_errors(
+     libcreg_key_t *key )
+{
+	libcerror_error_t *error = NULL;
+	int function_index       = 0;
+	int result               = 0;
+
+	for( function_index = 0;
+	     function_index < 18;
+	     function_index++ )
+	{
+		/* Test with pthread_rwlock_wrlock failing in libcthreads_read_write_lock_grab_for_write
+		 */
+		creg_test_pthread_rwlock_wrlock_attempts_before_fail = 0;
+
+		result = creg_test_key_call_function(
+		          key,
+		          function_index,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "creg_test_pthread_rwlock_wrlock_attempts_before_fail",
+		 creg_test_pthread_rwlock_wrlock_attempts_before_fail,
+		 -1 );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	for( function_index = 0;
+	     function_index < 10;
+	     function_index++ )
+	{
+		/* Test with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_write
+		 */
+		creg_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+		result = creg_test_key_call_function(
+		          key,
+		          function_index,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "creg_test_pthread_rwlock_unlock_attempts_before_fail",
+		 creg_test_pthread_rwlock_unlock_attempts_before_fail,
+		 -1 );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	return( 1 );
+
+on_error:
+	creg_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+	creg_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_CREG_TEST_RWLOCK ) */
 
 /* Tests all libcreg_key_* public API functions using an in-memory CREG image
  * Returns 1 if successful or 0 if not
@@ -781,6 +985,50 @@ int creg_test_key_functions(
 		 NULL );
 	}
 #endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
+	/* Test libcreg_key_get_sub_key_by_index with a missing sub key descriptor
+	 */
+	CREG_TEST_ASSERT_EQUAL_INT( "get_sub_key", libcreg_key_get_sub_key_by_index( root_key, 0, &sub_key, &error ), 1 );
+
+	internal_key = (libcreg_internal_key_t *) sub_key;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "resize",
+	 libcdata_array_resize(
+	  internal_key->key_item->sub_key_descriptors_array,
+	  2,
+	  (int (*)(intptr_t **, libcerror_error_t **)) &libcreg_key_descriptor_free,
+	  &error ),
+	 1 );
+
+	result = libcreg_key_get_sub_key_by_index( sub_key, 1, &child_key, &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT( "result", result, -1 );
+	CREG_TEST_ASSERT_IS_NULL( "child_key", child_key );
+	CREG_TEST_ASSERT_IS_NOT_NULL( "error", error );
+
+	libcerror_error_free( &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT( "free sub_key", libcreg_key_free( &sub_key, &error ), 1 );
+
+#if defined( HAVE_CREG_TEST_RWLOCK )
+	CREG_TEST_ASSERT_EQUAL_INT( "get_sub_key", libcreg_key_get_sub_key_by_index( root_key, 0, &sub_key, &error ), 1 );
+	CREG_TEST_ASSERT_EQUAL_INT( "lock errors", creg_test_key_read_write_lock_errors( sub_key ), 1 );
+
+	/* Test libcreg_key_free with pthread_rwlock_destroy failing in libcthreads_read_write_lock_free
+	 */
+	creg_test_pthread_rwlock_destroy_attempts_before_fail = 0;
+
+	result = libcreg_key_free( &sub_key, &error );
+
+	creg_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+
+	CREG_TEST_ASSERT_EQUAL_INT( "result", result, -1 );
+	CREG_TEST_ASSERT_IS_NULL( "sub_key", sub_key );
+	CREG_TEST_ASSERT_IS_NOT_NULL( "error", error );
+
+	libcerror_error_free( &error );
+#endif /* defined( HAVE_CREG_TEST_RWLOCK ) */
 #endif /* defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT ) */
 
 	/* Clean up

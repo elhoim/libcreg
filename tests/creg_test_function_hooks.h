@@ -51,9 +51,22 @@ extern "C" {
 
 #if defined( CREG_TEST_FUNCTION_HOOKS )
 
+/* The clock_gettime hook cannot be used when the C library redirects clock_gettime
+ * to support a 64-bit time_t on a 32-bit platform
+ */
+#if defined( HAVE_CLOCK_GETTIME ) && ( !defined( _TIME_BITS ) || defined( __LP64__ ) )
+
+#define CREG_TEST_CLOCK_GETTIME_HOOK	1
+
+extern int creg_test_clock_gettime_attempts_before_fail;
+
+#endif
+
 extern int creg_test_fclose_attempts_before_fail;
 
 extern int creg_test_fprintf_attempts_before_fail;
+
+extern int creg_test_setvbuf_attempts_before_fail;
 
 extern int creg_test_signal_attempts_before_fail;
 

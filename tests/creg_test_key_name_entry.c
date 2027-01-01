@@ -2144,6 +2144,138 @@ on_error:
 	return( 0 );
 }
 
+#if defined( HAVE_CREG_TEST_MEMORY )
+
+/* Tests libcreg_key_name_entry_read_values with the resize of the entries array failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_key_name_entry_read_values_resize_failure(
+     void )
+{
+	uint8_t values_data[ 204 ];
+
+	libcerror_error_t *error                 = NULL;
+	libcreg_key_name_entry_t *key_name_entry = NULL;
+	int number_of_entries                    = 0;
+	int result                               = 0;
+	int test_number                          = 0;
+	int value_index                          = 0;
+
+	/* 17 values of type string without name and data, which is one more than
+	 * the number of entries the array preallocates
+	 */
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "memset",
+	 memory_set(
+	  values_data,
+	  0,
+	  204 ) );
+
+	for( value_index = 0;
+	     value_index < 17;
+	     value_index++ )
+	{
+		values_data[ value_index * 12 ] = 1;
+	}
+	/* The first test number succeeds, the second fails the resize
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		result = libcreg_key_name_entry_initialize(
+		          &key_name_entry,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		if( test_number == 1 )
+		{
+			creg_test_realloc_attempts_before_fail = 0;
+		}
+		result = libcreg_key_name_entry_read_values(
+		          key_name_entry,
+		          17,
+		          0,
+		          values_data,
+		          204,
+		          LIBCREG_CODEPAGE_WINDOWS_1252,
+		          &error );
+
+		if( test_number == 0 )
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			result = libcreg_key_name_entry_get_number_of_entries(
+			          key_name_entry,
+			          &number_of_entries,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "number_of_entries",
+			 number_of_entries,
+			 17 );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "creg_test_realloc_attempts_before_fail",
+			 creg_test_realloc_attempts_before_fail,
+			 -1 );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libcreg_key_name_entry_free(
+		          &key_name_entry,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	return( 1 );
+
+on_error:
+	creg_test_realloc_attempts_before_fail = -1;
+
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( key_name_entry != NULL )
+	{
+		libcreg_key_name_entry_free(
+		 &key_name_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
 #endif /* defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT ) */
 
 /* The main program
@@ -2188,6 +2320,14 @@ int main(
 	CREG_TEST_RUN(
 	 "libcreg_key_name_entry_read_values",
 	 creg_test_key_name_entry_read_values );
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+
+	CREG_TEST_RUN(
+	 "libcreg_key_name_entry_read_values",
+	 creg_test_key_name_entry_read_values_resize_failure );
+
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 

@@ -196,6 +196,10 @@
 				>
 			</File>
 			<File
+				RelativePath="..\..\tests\creg_test_rwlock.c"
+				>
+			</File>
+			<File
 				RelativePath="..\..\tests\creg_test_tools_mount_handle.c"
 				>
 			</File>
@@ -231,6 +235,10 @@
 			</File>
 			<File
 				RelativePath="..\..\tests\creg_test_memory.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\creg_test_rwlock.h"
 				>
 			</File>
 			<File

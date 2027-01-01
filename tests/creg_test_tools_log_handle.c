@@ -31,6 +31,7 @@
 #include <stdlib.h>
 #endif
 
+#include "creg_test_function_hooks.h"
 #include "creg_test_libcerror.h"
 #include "creg_test_macros.h"
 #include "creg_test_memory.h"
@@ -527,6 +528,115 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the log_handle_open and log_handle_close functions with file functions failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_log_handle_file_errors(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	log_handle_t *log_handle = NULL;
+	int result               = 0;
+
+	result = log_handle_initialize(
+	          &log_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test log_handle_open with a file in a directory that does not exist
+	 */
+	result = log_handle_open(
+	          log_handle,
+	          _SYSTEM_STRING( "missing_directory/log_handle_test.log" ),
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( CREG_TEST_FUNCTION_HOOKS )
+	/* Test log_handle_close with fclose failing
+	 */
+	result = log_handle_open(
+	          log_handle,
+	          _SYSTEM_STRING( "log_handle_test.log" ),
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	creg_test_fclose_attempts_before_fail = 0;
+
+	result = log_handle_close(
+	          log_handle,
+	          &error );
+
+	creg_test_fclose_attempts_before_fail = -1;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = log_handle_close(
+	          log_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+#endif /* defined( CREG_TEST_FUNCTION_HOOKS ) */
+
+	result = log_handle_free(
+	          &log_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( log_handle != NULL )
+	{
+		log_handle_free(
+		 &log_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -553,6 +663,10 @@ int main(
 	CREG_TEST_RUN(
 	 "log_handle_open",
 	 creg_test_tools_log_handle_open );
+
+	CREG_TEST_RUN(
+	 "log_handle_file_errors",
+	 creg_test_tools_log_handle_file_errors );
 
 	return( EXIT_SUCCESS );
 
