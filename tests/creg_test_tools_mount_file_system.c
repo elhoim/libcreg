@@ -30,6 +30,7 @@
 #include <stdlib.h>
 #endif
 
+#include "creg_test_function_hooks.h"
 #include "creg_test_libcerror.h"
 
 #include "creg_test_libcpath.h"
@@ -2684,6 +2685,144 @@ on_error:
 	return( 0 );
 }
 
+#if !defined( WINAPI )
+
+/* Tests mount_file_system_get_value_name_from_filename with invalid and truncated escaped characters
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_mount_file_system_get_value_name_from_filename_invalid(
+     void )
+{
+	const system_character_t *filenames[ 3 ] = {
+		_SYSTEM_STRING( "\\x0g" ),
+		_SYSTEM_STRING( "\\xag" ),
+		_SYSTEM_STRING( "\\x1f" ) };
+
+	/* The last filename length ends within the escaped character
+	 */
+	size_t filename_lengths[ 3 ]     = { 4, 4, 3 };
+
+	libcerror_error_t *error         = NULL;
+	mount_file_system_t *file_system = NULL;
+	system_character_t *value_name   = NULL;
+	size_t value_name_size           = 0;
+	int result                       = 0;
+	int test_number                  = 0;
+
+	result = mount_file_system_initialize(
+	          &file_system,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	for( test_number = 0;
+	     test_number < 3;
+	     test_number++ )
+	{
+		result = mount_file_system_get_value_name_from_filename(
+		          file_system,
+		          filenames[ test_number ],
+		          filename_lengths[ test_number ],
+		          &value_name,
+		          &value_name_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "value_name",
+		 value_name );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = mount_file_system_free(
+	          &file_system,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_system != NULL )
+	{
+		mount_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* !defined( WINAPI ) */
+
+#if defined( CREG_TEST_CLOCK_GETTIME_HOOK )
+
+/* Tests mount_file_system_initialize with clock_gettime failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_mount_file_system_initialize_clock_failure(
+     void )
+{
+	libcerror_error_t *error         = NULL;
+	mount_file_system_t *file_system = NULL;
+	int result                       = 0;
+
+	creg_test_clock_gettime_attempts_before_fail = 0;
+
+	result = mount_file_system_initialize(
+	          &file_system,
+	          &error );
+
+	creg_test_clock_gettime_attempts_before_fail = -1;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "file_system",
+	 file_system );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+#endif /* defined( CREG_TEST_CLOCK_GETTIME_HOOK ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -2747,6 +2886,14 @@ int main(
 	 "mount_file_system_validation",
 	 creg_test_tools_mount_file_system_validation );
 
+#if defined( CREG_TEST_CLOCK_GETTIME_HOOK )
+
+	CREG_TEST_RUN(
+	 "mount_file_system_initialize",
+	 creg_test_tools_mount_file_system_initialize_clock_failure );
+
+#endif /* defined( CREG_TEST_CLOCK_GETTIME_HOOK ) */
+
 	if( source != NULL )
 	{
 		CREG_TEST_RUN_WITH_ARGS(
@@ -2754,6 +2901,14 @@ int main(
 		 creg_test_tools_mount_file_system_with_input,
 		 source );
 	}
+
+#if !defined( WINAPI )
+
+	CREG_TEST_RUN(
+	 "mount_file_system_get_value_name_from_filename",
+	 creg_test_tools_mount_file_system_get_value_name_from_filename_invalid );
+
+#endif /* !defined( WINAPI ) */
 
 	return( EXIT_SUCCESS );
 

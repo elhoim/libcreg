@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <memory.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -1372,6 +1373,44 @@ int creg_test_tools_mount_path_string_copy_to_key_path(
 		libcerror_error_free(
 		 &error );
 	}
+	/* Test with an invalid last hexadecimal digit and with a value that does not need to be escaped
+	 */
+	{
+		system_character_t invalid_paths[ 2 ][ 13 ] = {
+			{ LIBCPATH_SEPARATOR, 't', ESCAPE_CHARACTER, 'U', '0', '0', '0', '0', '0', '0', '0', 'g', 0 },
+			{ LIBCPATH_SEPARATOR, 't', ESCAPE_CHARACTER, 'U', '0', '0', '0', '0', '0', '0', '4', '1', 0 } };
+
+		int path_index = 0;
+
+		for( path_index = 0;
+		     path_index < 2;
+		     path_index++ )
+		{
+			result = mount_path_string_copy_to_key_path(
+			          invalid_paths[ path_index ],
+			          12,
+			          &key_path,
+			          &key_path_size,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "key_path",
+			 key_path );
+
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+
 
 	{
 		system_character_t path_out_of_bounds_u_escape[ 13 ]           = { LIBCPATH_SEPARATOR, 't', ESCAPE_CHARACTER, 'U', '0', '0', '0', '0', '0', '0', '4', '1', 0 };
@@ -1511,6 +1550,131 @@ on_error:
 	return( 0 );
 }
 
+#if !defined( HAVE_WIDE_SYSTEM_CHARACTER )
+
+/* Tests mount_path_string_copy_to_key_path with the escaped characters that are allowed
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_mount_path_string_copy_to_key_path_escaped(
+     void )
+{
+	const char *escaped_characters[ 14 ] = {
+		"x01",
+		"x7f",
+		"x9f",
+		"U00002029",
+		"U0000e000",
+		"U0000f8ff",
+		"U0000fdd0",
+		"U0000fddf",
+		"U0000fffe",
+		"U0001ffff",
+		"U000f0000",
+		"U000ffffd",
+		"U00100000",
+		"U0010fffd" };
+
+	uint8_t expected_characters[ 14 ][ 5 ] = {
+		{ 0x01, 0x00, 0x00, 0x00, 0x00 },
+		{ 0x7f, 0x00, 0x00, 0x00, 0x00 },
+		{ 0xc2, 0x9f, 0x00, 0x00, 0x00 },
+		{ 0xe2, 0x80, 0xa9, 0x00, 0x00 },
+		{ 0xee, 0x80, 0x80, 0x00, 0x00 },
+		{ 0xef, 0xa3, 0xbf, 0x00, 0x00 },
+		{ 0xef, 0xb7, 0x90, 0x00, 0x00 },
+		{ 0xef, 0xb7, 0x9f, 0x00, 0x00 },
+		{ 0xef, 0xbf, 0xbe, 0x00, 0x00 },
+		{ 0xf0, 0x9f, 0xbf, 0xbf, 0x00 },
+		{ 0xf3, 0xb0, 0x80, 0x80, 0x00 },
+		{ 0xf3, 0xbf, 0xbf, 0xbd, 0x00 },
+		{ 0xf4, 0x80, 0x80, 0x80, 0x00 },
+		{ 0xf4, 0x8f, 0xbf, 0xbd, 0x00 } };
+
+	system_character_t path[ 16 ];
+
+	libcerror_error_t *error     = NULL;
+	system_character_t *key_path = NULL;
+	size_t character_length      = 0;
+	size_t key_path_size         = 0;
+	size_t path_length           = 0;
+	int result                   = 0;
+	int test_number              = 0;
+
+	for( test_number = 0;
+	     test_number < 14;
+	     test_number++ )
+	{
+		path[ 0 ] = LIBCPATH_SEPARATOR;
+		path[ 1 ] = ESCAPE_CHARACTER;
+
+		for( path_length = 0;
+		     escaped_characters[ test_number ][ path_length ] != 0;
+		     path_length++ )
+		{
+			path[ path_length + 2 ] = (system_character_t) escaped_characters[ test_number ][ path_length ];
+		}
+		path_length        += 2;
+		path[ path_length ] = 0;
+
+		result = mount_path_string_copy_to_key_path(
+		          path,
+		          path_length,
+		          &key_path,
+		          &key_path_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "key_path",
+		 key_path );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		character_length = narrow_string_length(
+		                    (char *) expected_characters[ test_number ] );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "separator",
+		 (int) key_path[ 0 ],
+		 (int) LIBCREG_SEPARATOR );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "character",
+		 memory_compare(
+		  &( key_path[ 1 ] ),
+		  expected_characters[ test_number ],
+		  character_length + 1 ),
+		 0 );
+
+		memory_free(
+		 key_path );
+
+		key_path = NULL;
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( key_path != NULL )
+	{
+		memory_free(
+		 key_path );
+	}
+	return( 0 );
+}
+
+#endif /* !defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1537,6 +1701,14 @@ int main(
 	CREG_TEST_RUN(
 	 "mount_path_string_copy_to_key_path",
 	 creg_test_tools_mount_path_string_copy_to_key_path )
+
+#if !defined( HAVE_WIDE_SYSTEM_CHARACTER )
+
+	CREG_TEST_RUN(
+	 "mount_path_string_copy_to_key_path",
+	 creg_test_tools_mount_path_string_copy_to_key_path_escaped );
+
+#endif /* !defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
 
 	return( EXIT_SUCCESS );
 

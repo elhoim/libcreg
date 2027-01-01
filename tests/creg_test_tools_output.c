@@ -35,6 +35,7 @@
 #include <stdlib.h>
 #endif
 
+#include "creg_test_function_hooks.h"
 #include "creg_test_libcerror.h"
 #include "creg_test_macros.h"
 #include "creg_test_unused.h"
@@ -320,6 +321,83 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the cregtools_output_initialize function with an unsupported mode
+ * and with the setvbuf function failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_output_initialize_errors(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+#if defined( CREG_TEST_FUNCTION_HOOKS )
+	int test_number          = 0;
+#endif
+
+	result = cregtools_output_initialize(
+	          -1,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( CREG_TEST_FUNCTION_HOOKS )
+	/* Fail setvbuf for standard output and then for standard error
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		creg_test_setvbuf_attempts_before_fail = test_number;
+
+		result = cregtools_output_initialize(
+		          _IONBF,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "creg_test_setvbuf_attempts_before_fail",
+		 creg_test_setvbuf_attempts_before_fail,
+		 -1 );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( CREG_TEST_FUNCTION_HOOKS ) */
+
+	return( 1 );
+
+on_error:
+#if defined( CREG_TEST_FUNCTION_HOOKS )
+	creg_test_setvbuf_attempts_before_fail = -1;
+
+#endif
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -346,6 +424,10 @@ int main(
 	CREG_TEST_RUN(
 	 "cregtools_output_version_fprint",
 	 creg_test_tools_output_version_fprint );
+
+	CREG_TEST_RUN(
+	 "cregtools_output_initialize",
+	 creg_test_tools_output_initialize_errors );
 
 	return( EXIT_SUCCESS );
 

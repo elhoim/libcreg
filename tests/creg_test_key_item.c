@@ -40,7 +40,9 @@
 #include "../libcreg/libcreg_io_handle.h"
 #include "../libcreg/libcreg_key_descriptor.h"
 #include "../libcreg/libcreg_key_item.h"
+#include "../libcreg/libcreg_key_name_entry.h"
 #include "../libcreg/libcreg_key_navigation.h"
+#include "../libcreg/libcreg_libcdata.h"
 #include "../libcreg/libcreg_value_entry.h"
 
 /* Complete synthetic CREG file image (347 bytes)
@@ -789,6 +791,637 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libcreg_key_item functions with a damaged key item
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_key_item_damaged(
+     void )
+{
+	uint16_t utf16_name[ 4 ]                     = { 'N', 'o', 'p', 'e' };
+
+	libbfio_handle_t *file_io_handle             = NULL;
+	libcdata_array_t *saved_array                = NULL;
+	libcerror_error_t *error                     = NULL;
+	libcreg_io_handle_t *io_handle               = NULL;
+	libcreg_key_descriptor_t *sub_key_descriptor = NULL;
+	libcreg_key_item_t *key_item                 = NULL;
+	libcreg_key_navigation_t *key_navigation     = NULL;
+	libcreg_value_entry_t *value_entry           = NULL;
+	int result                                   = 0;
+
+	CREG_TEST_ASSERT_EQUAL_INT( "io_init", libcreg_io_handle_initialize( &io_handle, &error ), 1 );
+	CREG_TEST_ASSERT_EQUAL_INT( "bfio_open", creg_test_open_file_io_handle( &file_io_handle, creg_test_key_item_file_data, 347, &error ), 1 );
+	CREG_TEST_ASSERT_EQUAL_INT( "nav_init", libcreg_key_navigation_initialize( &key_navigation, io_handle, &error ), 1 );
+	CREG_TEST_ASSERT_EQUAL_INT( "seek", (int) libbfio_handle_seek_offset( file_io_handle, 0x20, SEEK_SET, &error ), 0x20 );
+	CREG_TEST_ASSERT_EQUAL_INT( "nav_read", libcreg_key_navigation_read_file_io_handle( key_navigation, file_io_handle, &error ), 1 );
+	CREG_TEST_ASSERT_EQUAL_INT( "nav_blocks", libcreg_key_navigation_read_data_blocks( key_navigation, file_io_handle, 0xb0, 347, &error ), 1 );
+
+	/* Read "Software", which has 2 values and 1 sub key
+	 */
+	CREG_TEST_ASSERT_EQUAL_INT( "item_init", libcreg_key_item_initialize( &key_item, &error ), 1 );
+	CREG_TEST_ASSERT_EQUAL_INT( "item_read", libcreg_key_item_read( key_item, file_io_handle, key_navigation, 0x3c, &error ), 1 );
+
+	/* Test with a missing sub key descriptor
+	 */
+	CREG_TEST_ASSERT_EQUAL_INT( "resize", libcdata_array_resize( key_item->sub_key_descriptors_array, 2, (int (*)(intptr_t **, libcerror_error_t **)) &libcreg_key_descriptor_free, &error ), 1 );
+
+	result = libcreg_key_item_get_sub_key_descriptor_by_utf8_name( key_item, file_io_handle, key_navigation, (uint8_t *) "Nope", 4, LIBCREG_CODEPAGE_WINDOWS_1252, &sub_key_descriptor, &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT( "result", result, -1 );
+	CREG_TEST_ASSERT_IS_NULL( "sub_key_descriptor", sub_key_descriptor );
+	CREG_TEST_ASSERT_IS_NOT_NULL( "error", error );
+
+	libcerror_error_free( &error );
+
+	result = libcreg_key_item_get_sub_key_descriptor_by_utf16_name( key_item, file_io_handle, key_navigation, utf16_name, 4, LIBCREG_CODEPAGE_WINDOWS_1252, &sub_key_descriptor, &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT( "result", result, -1 );
+	CREG_TEST_ASSERT_IS_NULL( "sub_key_descriptor", sub_key_descriptor );
+	CREG_TEST_ASSERT_IS_NOT_NULL( "error", error );
+
+	libcerror_error_free( &error );
+
+	/* Test with a missing sub key descriptors array
+	 */
+	saved_array                         = key_item->sub_key_descriptors_array;
+	key_item->sub_key_descriptors_array = NULL;
+
+	result = libcreg_key_item_get_sub_key_descriptor_by_utf8_name( key_item, file_io_handle, key_navigation, (uint8_t *) "Nope", 4, LIBCREG_CODEPAGE_WINDOWS_1252, &sub_key_descriptor, &error );
+
+	key_item->sub_key_descriptors_array = saved_array;
+
+	CREG_TEST_ASSERT_EQUAL_INT( "result", result, -1 );
+	CREG_TEST_ASSERT_IS_NOT_NULL( "error", error );
+
+	libcerror_error_free( &error );
+
+	key_item->sub_key_descriptors_array = NULL;
+
+	result = libcreg_key_item_get_sub_key_descriptor_by_utf16_name( key_item, file_io_handle, key_navigation, utf16_name, 4, LIBCREG_CODEPAGE_WINDOWS_1252, &sub_key_descriptor, &error );
+
+	key_item->sub_key_descriptors_array = saved_array;
+
+	CREG_TEST_ASSERT_EQUAL_INT( "result", result, -1 );
+	CREG_TEST_ASSERT_IS_NOT_NULL( "error", error );
+
+	libcerror_error_free( &error );
+
+	/* Test with a missing value entry
+	 */
+	CREG_TEST_ASSERT_EQUAL_INT( "resize", libcdata_array_resize( key_item->key_name_entry->entries_array, 3, (int (*)(intptr_t **, libcerror_error_t **)) &libcreg_value_entry_free, &error ), 1 );
+
+	result = libcreg_key_item_get_value_by_utf8_name( key_item, (uint8_t *) "Nope", 4, LIBCREG_CODEPAGE_WINDOWS_1252, &value_entry, &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT( "result", result, -1 );
+	CREG_TEST_ASSERT_IS_NULL( "value_entry", value_entry );
+	CREG_TEST_ASSERT_IS_NOT_NULL( "error", error );
+
+	libcerror_error_free( &error );
+
+	result = libcreg_key_item_get_value_by_utf16_name( key_item, utf16_name, 4, LIBCREG_CODEPAGE_WINDOWS_1252, &value_entry, &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT( "result", result, -1 );
+	CREG_TEST_ASSERT_IS_NULL( "value_entry", value_entry );
+	CREG_TEST_ASSERT_IS_NOT_NULL( "error", error );
+
+	libcerror_error_free( &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT( "item_free", libcreg_key_item_free( &key_item, &error ), 1 );
+	CREG_TEST_ASSERT_EQUAL_INT( "nav_free", libcreg_key_navigation_free( &key_navigation, &error ), 1 );
+	CREG_TEST_ASSERT_EQUAL_INT( "bfio_close", creg_test_close_file_io_handle( &file_io_handle, &error ), 0 );
+	CREG_TEST_ASSERT_EQUAL_INT( "io_free", libcreg_io_handle_free( &io_handle, &error ), 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free( &error );
+	}
+	if( key_item != NULL )
+	{
+		libcreg_key_item_free( &key_item, NULL );
+	}
+	if( key_navigation != NULL )
+	{
+		libcreg_key_navigation_free( &key_navigation, NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free( &file_io_handle, NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libcreg_io_handle_free( &io_handle, NULL );
+	}
+	return( 0 );
+}
+
+/* Sets the data of a key navigation at offset 0x20 with a key without a data block
+ * that has a number of sub keys
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_key_item_set_sub_keys_data(
+     uint8_t *data,
+     size_t data_size,
+     int number_of_sub_keys )
+{
+	size_t entry_offset      = 0;
+	uint32_t next_key_offset = 0;
+	int entry_index          = 0;
+
+	if( memory_set(
+	     data,
+	     0,
+	     data_size ) == NULL )
+	{
+		return( 0 );
+	}
+	data[ 0x20 ] = (uint8_t) 'R';
+	data[ 0x21 ] = (uint8_t) 'G';
+	data[ 0x22 ] = (uint8_t) 'K';
+	data[ 0x23 ] = (uint8_t) 'N';
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( data[ 0x24 ] ),
+	 (uint32_t) ( data_size - 0x20 ) );
+
+	data[ 0x28 ] = 0x20;
+
+	for( entry_index = 0;
+	     entry_index <= number_of_sub_keys;
+	     entry_index++ )
+	{
+		entry_offset = 0x40 + ( (size_t) entry_index * 28 );
+
+		/* The first entry refers to the first sub key, the others to the next key
+		 */
+		next_key_offset = 0xffffffffUL;
+
+		if( ( entry_index > 0 )
+		 && ( entry_index < number_of_sub_keys ) )
+		{
+			next_key_offset = 0x20 + ( (uint32_t) ( entry_index + 1 ) * 28 );
+		}
+		byte_stream_copy_from_uint32_little_endian(
+		 &( data[ entry_offset + 16 ] ),
+		 ( entry_index == 0 ) ? 0x3c : 0xffffffffUL );
+
+		byte_stream_copy_from_uint32_little_endian(
+		 &( data[ entry_offset + 20 ] ),
+		 next_key_offset );
+
+		byte_stream_copy_from_uint32_little_endian(
+		 &( data[ entry_offset + 24 ] ),
+		 0xffffffffUL );
+	}
+	return( 1 );
+}
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+
+/* Tests libcreg_key_item_read with the resize of the sub key descriptors array failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_key_item_read_resize_failure(
+     void )
+{
+	uint8_t data[ 600 ];
+
+	libbfio_handle_t *file_io_handle         = NULL;
+	libcerror_error_t *error                 = NULL;
+	libcreg_io_handle_t *io_handle           = NULL;
+	libcreg_key_item_t *key_item             = NULL;
+	libcreg_key_navigation_t *key_navigation = NULL;
+	int number_of_sub_keys                   = 0;
+	int result                               = 0;
+	int test_number                          = 0;
+
+	/* 17 sub keys, which is one more than the number of entries the array preallocates
+	 */
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "set_data",
+	 creg_test_key_item_set_sub_keys_data(
+	  data,
+	  600,
+	  17 ),
+	 1 );
+
+	result = libcreg_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = creg_test_open_file_io_handle(
+	          &file_io_handle,
+	          data,
+	          600,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* The first test number succeeds, the second fails the resize
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		result = libcreg_key_navigation_initialize(
+		          &key_navigation,
+		          io_handle,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "offset",
+		 (int) libbfio_handle_seek_offset(
+		        file_io_handle,
+		        0x20,
+		        SEEK_SET,
+		        &error ),
+		 0x20 );
+
+		result = libcreg_key_navigation_read_file_io_handle(
+		          key_navigation,
+		          file_io_handle,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libcreg_key_item_initialize(
+		          &key_item,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		if( test_number == 1 )
+		{
+			creg_test_realloc_attempts_before_fail = 0;
+		}
+		result = libcreg_key_item_read(
+		          key_item,
+		          file_io_handle,
+		          key_navigation,
+		          0x20,
+		          &error );
+
+		if( test_number == 0 )
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			result = libcreg_key_item_get_number_of_sub_key_descriptors(
+			          key_item,
+			          &number_of_sub_keys,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "number_of_sub_keys",
+			 number_of_sub_keys,
+			 17 );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "creg_test_realloc_attempts_before_fail",
+			 creg_test_realloc_attempts_before_fail,
+			 -1 );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libcreg_key_item_free(
+		          &key_item,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libcreg_key_navigation_free(
+		          &key_navigation,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	result = creg_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libcreg_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	creg_test_realloc_attempts_before_fail = -1;
+
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( key_item != NULL )
+	{
+		libcreg_key_item_free(
+		 &key_item,
+		 NULL );
+	}
+	if( key_navigation != NULL )
+	{
+		libcreg_key_navigation_free(
+		 &key_navigation,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libcreg_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
+/* Tests libcreg_key_item_read with the maximum number of sub keys and one more
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_key_item_read_maximum_sub_keys(
+     void )
+{
+	libbfio_handle_t *file_io_handle         = NULL;
+	libcerror_error_t *error                 = NULL;
+	libcreg_io_handle_t *io_handle           = NULL;
+	libcreg_key_item_t *key_item             = NULL;
+	libcreg_key_navigation_t *key_navigation = NULL;
+	uint8_t *data                            = NULL;
+	size_t data_size                         = 0;
+	int number_of_sub_key_descriptors        = 0;
+	int number_of_sub_keys                   = 0;
+	int result                               = 0;
+
+	result = libcreg_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* The recursion depth of the last sub key is the number of sub keys minus 1
+	 */
+	for( number_of_sub_keys = LIBCREG_MAXIMUM_SUB_KEY_RECURSION_DEPTH + 1;
+	     number_of_sub_keys <= LIBCREG_MAXIMUM_SUB_KEY_RECURSION_DEPTH + 2;
+	     number_of_sub_keys++ )
+	{
+		/* The key hierarchy entries are followed by 32 bytes of unused space
+		 */
+		data_size = 0x60 + ( ( (size_t) number_of_sub_keys + 1 ) * 28 );
+
+		data = (uint8_t *) memory_allocate(
+		                    data_size );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "data",
+		 data );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "set_data",
+		 creg_test_key_item_set_sub_keys_data(
+		  data,
+		  data_size,
+		  number_of_sub_keys ),
+		 1 );
+
+		result = creg_test_open_file_io_handle(
+		          &file_io_handle,
+		          data,
+		          data_size,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libcreg_key_navigation_initialize(
+		          &key_navigation,
+		          io_handle,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "offset",
+		 (int) libbfio_handle_seek_offset(
+		        file_io_handle,
+		        0x20,
+		        SEEK_SET,
+		        &error ),
+		 0x20 );
+
+		result = libcreg_key_navigation_read_file_io_handle(
+		          key_navigation,
+		          file_io_handle,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libcreg_key_item_initialize(
+		          &key_item,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libcreg_key_item_read(
+		          key_item,
+		          file_io_handle,
+		          key_navigation,
+		          0x20,
+		          &error );
+
+		if( number_of_sub_keys == ( LIBCREG_MAXIMUM_SUB_KEY_RECURSION_DEPTH + 1 ) )
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			result = libcreg_key_item_get_number_of_sub_key_descriptors(
+			          key_item,
+			          &number_of_sub_key_descriptors,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "number_of_sub_key_descriptors",
+			 number_of_sub_key_descriptors,
+			 number_of_sub_keys );
+		}
+		else
+		{
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			CREG_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libcreg_key_item_free(
+		          &key_item,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libcreg_key_navigation_free(
+		          &key_navigation,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = creg_test_close_file_io_handle(
+		          &file_io_handle,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		memory_free(
+		 data );
+
+		data = NULL;
+	}
+	result = libcreg_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( key_item != NULL )
+	{
+		libcreg_key_item_free(
+		 &key_item,
+		 NULL );
+	}
+	if( key_navigation != NULL )
+	{
+		libcreg_key_navigation_free(
+		 &key_navigation,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( data != NULL )
+	{
+		memory_free(
+		 data );
+	}
+	if( io_handle != NULL )
+	{
+		libcreg_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT ) */
 
 /* The main program
@@ -815,6 +1448,22 @@ int main(
 	CREG_TEST_RUN(
 	 "libcreg_key_item_read_and_getters",
 	 creg_test_key_item_read_and_getters );
+
+	CREG_TEST_RUN(
+	 "libcreg_key_item_damaged",
+	 creg_test_key_item_damaged );
+
+	CREG_TEST_RUN(
+	 "libcreg_key_item_read",
+	 creg_test_key_item_read_maximum_sub_keys );
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+
+	CREG_TEST_RUN(
+	 "libcreg_key_item_read",
+	 creg_test_key_item_read_resize_failure );
+
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
 
 #endif /* defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT ) */
 

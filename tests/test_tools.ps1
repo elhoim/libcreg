@@ -1,6 +1,6 @@
 # Tests tools functions and types.
 
-$ToolsTests = "info_handle mount_path_string output signal"
+$ToolsTests = "cregexport creginfo cregmount info_handle mount_fuse mount_path_string output signal"
 $OptionSets = "" -split " "
 
 . .\test_functions.ps1

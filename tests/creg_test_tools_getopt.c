@@ -496,6 +496,145 @@ on_error:
 	return( 0 );
 }
 
+/* Determines if the usage information of the options contains a string
+ * Returns 1 if the string was found or 0 if not
+ */
+int creg_test_tools_getopt_usage_contains(
+     const cregtools_option_t *options,
+     int number_of_options,
+     const char *string )
+{
+	char buffer[ 1024 ];
+
+	FILE *file_stream = NULL;
+	size_t read_count = 0;
+
+	file_stream = file_stream_open(
+	               _SYSTEM_STRING( "creg_test_tools_getopt.log" ),
+	               FILE_STREAM_OPEN_WRITE );
+
+	if( file_stream == NULL )
+	{
+		return( 0 );
+	}
+	cregtools_getopt_usage_fprint(
+	 file_stream,
+	 "cregtest",
+	 "Test description",
+	 options,
+	 number_of_options );
+
+	if( file_stream_close(
+	     file_stream ) != 0 )
+	{
+		return( 0 );
+	}
+	file_stream = file_stream_open(
+	               _SYSTEM_STRING( "creg_test_tools_getopt.log" ),
+	               FILE_STREAM_OPEN_READ );
+
+	if( file_stream == NULL )
+	{
+		return( 0 );
+	}
+	read_count = file_stream_read(
+	              file_stream,
+	              buffer,
+	              1023 );
+
+	file_stream_close(
+	 file_stream );
+
+	buffer[ read_count ] = 0;
+
+	return( narrow_string_search_string(
+	         buffer,
+	         string,
+	         narrow_string_length(
+	          string ) ) != NULL );
+}
+
+/* Tests the wrapping of long lines by cregtools_getopt_usage_fprint and
+ * cregtools_getopt_get_options_string with a too small string
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_tools_getopt_long_options(
+     void )
+{
+	static const cregtools_option_t options[] =
+	{
+		{ 'a', "the_first_argument_with_a_long_name", "The first option" },
+		{ 'b', "the_second_argument_with_a_long_name", "The second option" },
+		{ 0, "the_source_argument_with_a_name_that_is_longer_than_the_line_before_it_is", "The source" }
+	};
+
+	static const cregtools_option_t wrapped_options[] =
+	{
+		{ 'c', "the_argument_name_number_1", "The first option" },
+		{ 'd', "the_argument_name_number_2", "The second option" },
+		{ 'e', "the_argument_name_number_3", "The third option" }
+	};
+
+	system_character_t options_string[ 8 ];
+
+	int result = 0;
+
+	/* The second option and the source are placed on a new, indented line
+	 */
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "usage",
+	 creg_test_tools_getopt_usage_contains(
+	  options,
+	  3,
+	  "Usage: cregtest [ -a the_first_argument_with_a_long_name ]\n" ),
+	 1 );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "usage",
+	 creg_test_tools_getopt_usage_contains(
+	  options,
+	  3,
+	  "\n                [ -b the_second_argument_with_a_long_name ]" ),
+	 1 );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "usage",
+	 creg_test_tools_getopt_usage_contains(
+	  options,
+	  3,
+	  "\n                the_source_argument_with_a_name" ),
+	 1 );
+
+	/* The length of the line is counted from the indentation, hence every option
+	 * of 34 characters starts a new line
+	 */
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "usage",
+	 creg_test_tools_getopt_usage_contains(
+	  wrapped_options,
+	  3,
+	  "\n                [ -d the_argument_name_number_2 ]\n                [ -e the_argument_name_number_3 ]\n" ),
+	 1 );
+
+	/* Test with a string that cannot hold the argument indicator of the first option
+	 */
+	result = cregtools_getopt_get_options_string(
+	          options,
+	          3,
+	          options_string,
+	          1 );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -522,6 +661,10 @@ int main(
 	CREG_TEST_RUN(
 	 "cregtools_getopt_usage_fprint",
 	 creg_test_tools_getopt_usage_fprint );
+
+	CREG_TEST_RUN(
+	 "cregtools_getopt_usage_fprint",
+	 creg_test_tools_getopt_long_options );
 
 	return( EXIT_SUCCESS );
 

@@ -30,6 +30,10 @@
 #include <stdio.h>
 #endif
 
+#if defined( HAVE_TIME_H )
+#include <time.h>
+#endif
+
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
 #if !defined( __USE_GNU )
 #define __USE_GNU
@@ -131,6 +135,86 @@ int fclose(
 	return( creg_test_real_fclose(
 	        stream ) );
 }
+
+static int (*creg_test_real_setvbuf)( FILE *, char *, int, size_t ) = NULL;
+int creg_test_setvbuf_attempts_before_fail                          = -1;
+
+/* Custom setvbuf for testing function error cases
+ * Returns 0 on success or a non-zero value on error
+ */
+int setvbuf(
+      FILE *stream,
+      char *buffer,
+      int mode,
+      size_t size )
+{
+	if( creg_test_real_setvbuf == NULL )
+	{
+		creg_test_real_setvbuf = dlsym(
+		                          RTLD_NEXT,
+		                          "setvbuf" );
+
+		if( creg_test_real_setvbuf == NULL )
+		{
+			return( -1 );
+		}
+	}
+	if( creg_test_setvbuf_attempts_before_fail == 0 )
+	{
+		creg_test_setvbuf_attempts_before_fail = -1;
+
+		return( -1 );
+	}
+	else if( creg_test_setvbuf_attempts_before_fail > 0 )
+	{
+		creg_test_setvbuf_attempts_before_fail--;
+	}
+	return( creg_test_real_setvbuf(
+	        stream,
+	        buffer,
+	        mode,
+	        size ) );
+}
+
+#if defined( CREG_TEST_CLOCK_GETTIME_HOOK )
+
+static int (*creg_test_real_clock_gettime)( clockid_t, struct timespec * ) = NULL;
+int creg_test_clock_gettime_attempts_before_fail                          = -1;
+
+/* Custom clock_gettime for testing function error cases
+ * Returns 0 on success or -1 on error
+ */
+int clock_gettime(
+      clockid_t clock_identifier,
+      struct timespec *time_structure )
+{
+	if( creg_test_real_clock_gettime == NULL )
+	{
+		creg_test_real_clock_gettime = dlsym(
+		                                RTLD_NEXT,
+		                                "clock_gettime" );
+
+		if( creg_test_real_clock_gettime == NULL )
+		{
+			return( -1 );
+		}
+	}
+	if( creg_test_clock_gettime_attempts_before_fail == 0 )
+	{
+		creg_test_clock_gettime_attempts_before_fail = -1;
+
+		return( -1 );
+	}
+	else if( creg_test_clock_gettime_attempts_before_fail > 0 )
+	{
+		creg_test_clock_gettime_attempts_before_fail--;
+	}
+	return( creg_test_real_clock_gettime(
+	        clock_identifier,
+	        time_structure ) );
+}
+
+#endif /* defined( CREG_TEST_CLOCK_GETTIME_HOOK ) */
 
 #if defined( HAVE_SIGNAL_H )
 

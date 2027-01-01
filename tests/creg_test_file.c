@@ -38,9 +38,12 @@
 #include "creg_test_libcreg.h"
 #include "creg_test_macros.h"
 #include "creg_test_memory.h"
+#include "creg_test_rwlock.h"
+#include "creg_test_unused.h"
 
 #include "../libcreg/libcreg_definitions.h"
 #include "../libcreg/libcreg_file.h"
+#include "../libcreg/libcreg_libfcache.h"
 
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER ) && SIZEOF_WCHAR_T != 2 && SIZEOF_WCHAR_T != 4
 #error Unsupported size of wchar_t
@@ -2533,6 +2536,1080 @@ on_error:
 	return( 0 );
 }
 
+/* The file IO handle used to test failing file IO functions
+ */
+typedef struct creg_test_file_io_handle creg_test_file_io_handle_t;
+
+struct creg_test_file_io_handle
+{
+	/* The current offset
+	 */
+	off64_t offset;
+
+	/* Value to indicate the file IO handle is open
+	 */
+	int is_open;
+
+	/* The values returned by the is_open, close and get_size functions
+	 */
+	int is_open_result;
+	int close_result;
+	int get_size_result;
+};
+
+/* Opens the test file IO handle
+ * Returns 1 if successful or -1 on error
+ */
+int creg_test_file_io_handle_open(
+     creg_test_file_io_handle_t *io_handle,
+     int access_flags CREG_TEST_ATTRIBUTE_UNUSED,
+     libcerror_error_t **error CREG_TEST_ATTRIBUTE_UNUSED )
+{
+	CREG_TEST_UNREFERENCED_PARAMETER( access_flags )
+	CREG_TEST_UNREFERENCED_PARAMETER( error )
+
+	io_handle->is_open = 1;
+	io_handle->offset  = 0;
+
+	return( 1 );
+}
+
+/* Closes the test file IO handle
+ * Returns 0 if successful or -1 on error
+ */
+int creg_test_file_io_handle_close(
+     creg_test_file_io_handle_t *io_handle,
+     libcerror_error_t **error )
+{
+	io_handle->is_open = 0;
+
+	if( io_handle->close_result != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_CLOSE_FAILED,
+		 "creg_test_file_io_handle_close: unable to close." );
+	}
+	return( io_handle->close_result );
+}
+
+/* Reads from the test file IO handle
+ * Returns the number of bytes read if successful or -1 on error
+ */
+ssize_t creg_test_file_io_handle_read(
+         creg_test_file_io_handle_t *io_handle,
+         uint8_t *buffer,
+         size_t size,
+         libcerror_error_t **error CREG_TEST_ATTRIBUTE_UNUSED )
+{
+	CREG_TEST_UNREFERENCED_PARAMETER( error )
+
+	if( io_handle->offset >= 347 )
+	{
+		return( 0 );
+	}
+	if( size > (size_t) ( 347 - io_handle->offset ) )
+	{
+		size = (size_t) ( 347 - io_handle->offset );
+	}
+	if( memory_copy(
+	     buffer,
+	     &( creg_test_file_data1[ io_handle->offset ] ),
+	     size ) == NULL )
+	{
+		return( -1 );
+	}
+	io_handle->offset += size;
+
+	return( (ssize_t) size );
+}
+
+/* Seeks an offset in the test file IO handle
+ * Returns the offset if successful or -1 on error
+ */
+off64_t creg_test_file_io_handle_seek_offset(
+         creg_test_file_io_handle_t *io_handle,
+         off64_t offset,
+         int whence,
+         libcerror_error_t **error CREG_TEST_ATTRIBUTE_UNUSED )
+{
+	CREG_TEST_UNREFERENCED_PARAMETER( error )
+
+	if( whence == SEEK_CUR )
+	{
+		offset += io_handle->offset;
+	}
+	else if( whence == SEEK_END )
+	{
+		offset += 347;
+	}
+	io_handle->offset = offset;
+
+	return( offset );
+}
+
+/* Determines if the test file IO handle is open
+ * Returns 1 if open, 0 if not or -1 on error
+ */
+int creg_test_file_io_handle_is_open(
+     creg_test_file_io_handle_t *io_handle,
+     libcerror_error_t **error )
+{
+	if( io_handle->is_open_result == -1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+		 "creg_test_file_io_handle_is_open: unable to determine if open." );
+
+		return( -1 );
+	}
+	return( io_handle->is_open );
+}
+
+/* Retrieves the size of the test file IO handle
+ * Returns 1 if successful or -1 on error
+ */
+int creg_test_file_io_handle_get_size(
+     creg_test_file_io_handle_t *io_handle,
+     size64_t *size,
+     libcerror_error_t **error )
+{
+	if( io_handle->get_size_result != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+		 "creg_test_file_io_handle_get_size: unable to retrieve size." );
+
+		return( -1 );
+	}
+	*size = 347;
+
+	return( 1 );
+}
+
+/* Tests the file functions with file IO functions that fail
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_file_io_errors(
+     void )
+{
+	creg_test_file_io_handle_t io_handle;
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libcreg_file_t *file             = NULL;
+	int result                       = 0;
+
+	io_handle.offset          = 0;
+	io_handle.is_open         = 0;
+	io_handle.is_open_result  = 1;
+	io_handle.close_result    = 0;
+	io_handle.get_size_result = 1;
+
+	result = libbfio_handle_initialize(
+	          &file_io_handle,
+	          (intptr_t *) &io_handle,
+	          NULL,
+	          NULL,
+	          (int (*)(intptr_t *, int, libcerror_error_t **)) &creg_test_file_io_handle_open,
+	          (int (*)(intptr_t *, libcerror_error_t **)) &creg_test_file_io_handle_close,
+	          (ssize_t (*)(intptr_t *, uint8_t *, size_t, libcerror_error_t **)) &creg_test_file_io_handle_read,
+	          NULL,
+	          (off64_t (*)(intptr_t *, off64_t, int, libcerror_error_t **)) &creg_test_file_io_handle_seek_offset,
+	          NULL,
+	          (int (*)(intptr_t *, libcerror_error_t **)) &creg_test_file_io_handle_is_open,
+	          (int (*)(intptr_t *, size64_t *, libcerror_error_t **)) &creg_test_file_io_handle_get_size,
+	          LIBBFIO_FLAG_IO_HANDLE_NON_MANAGED,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcreg_file_initialize(
+	          &file,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test libcreg_file_open_file_io_handle with the is open function failing
+	 */
+	io_handle.is_open_result = -1;
+
+	result = libcreg_file_open_file_io_handle(
+	          file,
+	          file_io_handle,
+	          LIBCREG_OPEN_READ,
+	          &error );
+
+	io_handle.is_open_result = 1;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libcreg_check_file_signature_file_io_handle with the is open function failing
+	 */
+	io_handle.is_open_result = -1;
+
+	result = libcreg_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	io_handle.is_open_result = 1;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libcreg_check_file_signature_file_io_handle with the close function failing
+	 */
+	io_handle.close_result = -1;
+
+	result = libcreg_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	io_handle.close_result = 0;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libcreg_file_open_file_io_handle with the get size function failing
+	 */
+	io_handle.get_size_result = -1;
+
+	result = libcreg_file_open_file_io_handle(
+	          file,
+	          file_io_handle,
+	          LIBCREG_OPEN_READ,
+	          &error );
+
+	io_handle.get_size_result = 1;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "io_handle.is_open",
+	 io_handle.is_open,
+	 0 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libcreg_file_close and libcreg_file_free with the close function failing
+	 */
+	result = libcreg_file_open_file_io_handle(
+	          file,
+	          file_io_handle,
+	          LIBCREG_OPEN_READ,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	io_handle.close_result = -1;
+
+	result = libcreg_file_close(
+	          file,
+	          &error );
+
+	io_handle.close_result = 0;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libcreg_file_open_file_io_handle(
+	          file,
+	          file_io_handle,
+	          LIBCREG_OPEN_READ,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	io_handle.close_result = -1;
+
+	result = libcreg_file_free(
+	          &file,
+	          &error );
+
+	io_handle.close_result = 0;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "file",
+	 file );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file != NULL )
+	{
+		libcreg_file_free(
+		 &file,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+
+/* Tests libcreg_file_open with every allocation failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_file_open_memory(
+     void )
+{
+	libcerror_error_t *error        = NULL;
+	libcreg_file_t *file            = NULL;
+	FILE *file_stream               = NULL;
+	size_t write_count              = 0;
+	int number_of_malloc_fail_tests = 1024;
+	int result                      = 0;
+	int test_number                 = 0;
+
+	file_stream = file_stream_open(
+	               "creg_test_file_open.creg",
+	               FILE_STREAM_BINARY_OPEN_WRITE );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	write_count = file_stream_write(
+	               file_stream,
+	               creg_test_file_data1,
+	               347 );
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	CREG_TEST_ASSERT_EQUAL_SIZE(
+	 "write_count",
+	 write_count,
+	 (size_t) 347 );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libcreg_file_initialize(
+	          &file,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Fail every allocation in turn, until all of them succeed
+	 */
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		creg_test_malloc_attempts_before_fail = test_number;
+
+		result = libcreg_file_open(
+		          file,
+		          "creg_test_file_open.creg",
+		          LIBCREG_OPEN_READ,
+		          &error );
+
+		if( creg_test_malloc_attempts_before_fail != -1 )
+		{
+			creg_test_malloc_attempts_before_fail = -1;
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			break;
+		}
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	CREG_TEST_ASSERT_LESS_THAN_INT(
+	 "test_number",
+	 test_number,
+	 number_of_malloc_fail_tests );
+
+	result = libcreg_file_close(
+	          file,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libcreg_file_free(
+	          &file,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	remove(
+	 "creg_test_file_open.creg" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file != NULL )
+	{
+		libcreg_file_free(
+		 &file,
+		 NULL );
+	}
+	if( file_stream != NULL )
+	{
+		file_stream_close(
+		 file_stream );
+	}
+	remove(
+	 "creg_test_file_open.creg" );
+
+	return( 0 );
+}
+
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
+#if defined( HAVE_CREG_TEST_RWLOCK )
+
+/* Calls one of the file functions
+ * Returns the result of the function
+ */
+int creg_test_file_call_function(
+     libcreg_file_t *file,
+     int function_index,
+     libcerror_error_t **error )
+{
+	uint16_t utf16_string[ 8 ] = {
+		'S', 'o', 'f', 't', 'w', 'a', 'r', 'e' };
+	libcreg_key_t *key         = NULL;
+	uint32_t file_type         = 0;
+	uint16_t major_version     = 0;
+	uint16_t minor_version     = 0;
+	int codepage               = 0;
+	int result                 = 0;
+
+	switch( function_index )
+	{
+		case 0:
+			result = libcreg_file_is_corrupted( file, error );
+			break;
+
+		case 1:
+			result = libcreg_file_get_ascii_codepage( file, &codepage, error );
+			break;
+
+		case 2:
+			result = libcreg_file_set_ascii_codepage( file, LIBCREG_CODEPAGE_WINDOWS_1252, error );
+			break;
+
+		case 3:
+			result = libcreg_file_get_format_version( file, &major_version, &minor_version, error );
+			break;
+
+		case 4:
+			result = libcreg_file_get_type( file, &file_type, error );
+			break;
+
+		case 5:
+			result = libcreg_file_get_key_by_utf8_path( file, (uint8_t *) "Software", 8, &key, error );
+			break;
+
+		case 6:
+			result = libcreg_file_get_key_by_utf16_path( file, utf16_string, 8, &key, error );
+			break;
+
+		default:
+			break;
+	}
+	if( key != NULL )
+	{
+		libcreg_key_free(
+		 &key,
+		 NULL );
+	}
+	return( result );
+}
+
+/* Tests the file functions with the read/write lock functions failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_file_read_write_lock_errors(
+     void )
+{
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libcreg_file_t *file             = NULL;
+	int function_index               = 0;
+	int result                       = 0;
+
+	result = creg_test_open_file_io_handle(
+	          &file_io_handle,
+	          creg_test_file_data1,
+	          347,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = creg_test_file_open_source(
+	          &file,
+	          file_io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	for( function_index = 0;
+	     function_index < 7;
+	     function_index++ )
+	{
+		/* Test with the grab of the read/write lock failing
+		 */
+		creg_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+		creg_test_pthread_rwlock_wrlock_attempts_before_fail = 0;
+
+		result = creg_test_file_call_function(
+		          file,
+		          function_index,
+		          &error );
+
+		creg_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+		creg_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	for( function_index = 0;
+	     function_index < 5;
+	     function_index++ )
+	{
+		/* Test with the release of the read/write lock failing
+		 */
+		creg_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+		result = creg_test_file_call_function(
+		          file,
+		          function_index,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "creg_test_pthread_rwlock_unlock_attempts_before_fail",
+		 creg_test_pthread_rwlock_unlock_attempts_before_fail,
+		 -1 );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libcreg_file_close with pthread_rwlock_unlock failing
+	 */
+	creg_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libcreg_file_close(
+	          file,
+	          &error );
+
+	creg_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libcreg_file_free with pthread_rwlock_destroy failing
+	 */
+	creg_test_pthread_rwlock_destroy_attempts_before_fail = 0;
+
+	result = libcreg_file_free(
+	          &file,
+	          &error );
+
+	creg_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NULL(
+	 "file",
+	 file );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = creg_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	creg_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file != NULL )
+	{
+		libcreg_file_free(
+		 &file,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_CREG_TEST_RWLOCK ) */
+
+#if defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT )
+
+/* A free function that fails
+ * Returns -1
+ */
+int creg_test_file_failing_free(
+     intptr_t **value CREG_TEST_ATTRIBUTE_UNUSED,
+     libcerror_error_t **error )
+{
+	CREG_TEST_UNREFERENCED_PARAMETER( value )
+
+	libcerror_error_set(
+	 error,
+	 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+	 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+	 "creg_test_file_failing_free: unable to free." );
+
+	return( -1 );
+}
+
+/* Tests libcreg_file_close with the free of a file IO handle that is managed by the
+ * file failing or the free of the key navigation failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_file_close_free_failures(
+     void )
+{
+	creg_test_file_io_handle_t io_handle;
+
+	libbfio_handle_t *file_io_handle       = NULL;
+	libcerror_error_t *error               = NULL;
+	libcreg_file_t *file                   = NULL;
+	libcreg_internal_file_t *internal_file = NULL;
+	intptr_t value                         = 0;
+	uint8_t flags                          = 0;
+	int result                             = 0;
+	int test_number                        = 0;
+
+	/* The first test number fails the free of the file IO handle,
+	 * the second that of the key navigation
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		flags = LIBBFIO_FLAG_IO_HANDLE_MANAGED;
+
+		if( test_number == 1 )
+		{
+			flags = LIBBFIO_FLAG_IO_HANDLE_NON_MANAGED;
+		}
+		io_handle.offset          = 0;
+		io_handle.is_open         = 0;
+		io_handle.is_open_result  = 1;
+		io_handle.close_result    = 0;
+		io_handle.get_size_result = 1;
+
+		result = libbfio_handle_initialize(
+		          &file_io_handle,
+		          (intptr_t *) &io_handle,
+		          &creg_test_file_failing_free,
+		          NULL,
+		          (int (*)(intptr_t *, int, libcerror_error_t **)) &creg_test_file_io_handle_open,
+		          (int (*)(intptr_t *, libcerror_error_t **)) &creg_test_file_io_handle_close,
+		          (ssize_t (*)(intptr_t *, uint8_t *, size_t, libcerror_error_t **)) &creg_test_file_io_handle_read,
+		          NULL,
+		          (off64_t (*)(intptr_t *, off64_t, int, libcerror_error_t **)) &creg_test_file_io_handle_seek_offset,
+		          NULL,
+		          (int (*)(intptr_t *, libcerror_error_t **)) &creg_test_file_io_handle_is_open,
+		          (int (*)(intptr_t *, size64_t *, libcerror_error_t **)) &creg_test_file_io_handle_get_size,
+		          flags,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libcreg_file_initialize(
+		          &file,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libcreg_file_open_file_io_handle(
+		          file,
+		          file_io_handle,
+		          LIBCREG_OPEN_READ,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* Have the file free the file IO handle
+		 */
+		internal_file = (libcreg_internal_file_t *) file;
+
+		internal_file->file_io_handle_created_in_library = 1;
+		file_io_handle                                   = NULL;
+
+		if( test_number == 1 )
+		{
+			/* The cache of the data blocks contains a value that fails to free
+			 */
+			result = libfcache_cache_set_value_by_index(
+			          internal_file->key_navigation->data_blocks_cache,
+			          0,
+			          0,
+			          0,
+			          0,
+			          &value,
+			          &creg_test_file_failing_free,
+			          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+			          &error );
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		result = libcreg_file_close(
+		          file,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "file_io_handle",
+		 internal_file->file_io_handle );
+
+		CREG_TEST_ASSERT_IS_NULL(
+		 "key_navigation",
+		 internal_file->key_navigation );
+
+		result = libcreg_file_free(
+		          &file,
+		          &error );
+
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file != NULL )
+	{
+		libcreg_file_free(
+		 &file,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+
+/* Tests libcreg_file_close with the clear of the IO handle failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_file_close_memset_failure(
+     void )
+{
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libcreg_file_t *file             = NULL;
+	int result                       = 0;
+
+	result = creg_test_open_file_io_handle(
+	          &file_io_handle,
+	          creg_test_file_data1,
+	          347,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = creg_test_file_open_source(
+	          &file,
+	          file_io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	creg_test_memset_attempts_before_fail = 0;
+
+	result = libcreg_file_close(
+	          file,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "creg_test_memset_attempts_before_fail",
+	 creg_test_memset_attempts_before_fail,
+	 -1 );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libcreg_file_free(
+	          &file,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = creg_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	creg_test_memset_attempts_before_fail = -1;
+
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file != NULL )
+	{
+		libcreg_file_free(
+		 &file,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+#endif /* defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -2598,7 +3675,42 @@ int main(
 	 "libcreg_file_in_memory",
 	 creg_test_file_in_memory );
 
+	CREG_TEST_RUN(
+	 "libcreg_file_io_errors",
+	 creg_test_file_io_errors );
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+
+	CREG_TEST_RUN(
+	 "libcreg_file_open",
+	 creg_test_file_open_memory );
+
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
+#if defined( HAVE_CREG_TEST_RWLOCK )
+
+	CREG_TEST_RUN(
+	 "libcreg_file_read_write_lock_errors",
+	 creg_test_file_read_write_lock_errors );
+
+#endif /* defined( HAVE_CREG_TEST_RWLOCK ) */
+
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
+#if defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT )
+
+	CREG_TEST_RUN(
+	 "libcreg_file_close",
+	 creg_test_file_close_free_failures );
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+
+	CREG_TEST_RUN(
+	 "libcreg_file_close",
+	 creg_test_file_close_memset_failure );
+
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+#endif /* defined( __GNUC__ ) && !defined( LIBCREG_DLL_IMPORT ) */
+
 	if( source != NULL )
 	{
 		result = libbfio_file_initialize(

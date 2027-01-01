@@ -911,6 +911,118 @@ on_error:
 	return( 0 );
 }
 
+#if defined( HAVE_CREG_TEST_MEMORY )
+
+/* Tests the libcreg_check_file_signature function with every allocation failing
+ * Returns 1 if successful or 0 if not
+ */
+int creg_test_check_file_signature_memory(
+     void )
+{
+	uint8_t data[ 4 ]               = { 'C', 'R', 'E', 'G' };
+	libcerror_error_t *error        = NULL;
+	FILE *file_stream               = NULL;
+	size_t write_count              = 0;
+	int number_of_malloc_fail_tests = 1024;
+	int result                      = 0;
+	int test_number                 = 0;
+
+	file_stream = file_stream_open(
+	               "creg_test_support_signature.creg",
+	               FILE_STREAM_BINARY_OPEN_WRITE );
+
+	CREG_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	write_count = file_stream_write(
+	               file_stream,
+	               data,
+	               4 );
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	CREG_TEST_ASSERT_EQUAL_SIZE(
+	 "write_count",
+	 write_count,
+	 (size_t) 4 );
+
+	CREG_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Fail every allocation in turn, until all of them succeed
+	 */
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		creg_test_malloc_attempts_before_fail = test_number;
+
+		result = libcreg_check_file_signature(
+		          "creg_test_support_signature.creg",
+		          &error );
+
+		if( creg_test_malloc_attempts_before_fail != -1 )
+		{
+			creg_test_malloc_attempts_before_fail = -1;
+
+			CREG_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			CREG_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			break;
+		}
+		CREG_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		CREG_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	CREG_TEST_ASSERT_LESS_THAN_INT(
+	 "test_number",
+	 test_number,
+	 number_of_malloc_fail_tests );
+
+	remove(
+	 "creg_test_support_signature.creg" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_stream != NULL )
+	{
+		file_stream_close(
+		 file_stream );
+	}
+	remove(
+	 "creg_test_support_signature.creg" );
+
+	return( 0 );
+}
+
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -962,6 +1074,14 @@ int main(
 	CREG_TEST_RUN(
 	 "libcreg_set_codepage",
 	 creg_test_set_codepage );
+
+#if defined( HAVE_CREG_TEST_MEMORY )
+
+	CREG_TEST_RUN(
+	 "libcreg_check_file_signature_memory",
+	 creg_test_check_file_signature_memory );
+
+#endif /* defined( HAVE_CREG_TEST_MEMORY ) */
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 
